@@ -1,6 +1,10 @@
-import SawinProp3.Specialize
+module
+
+public import SawinProp3.Specialize
 
 /-! Proofs of the statements in `SawinProp3/Statement.lean`. -/
+
+@[expose] public section
 
 open LaurentPolynomial TensorProduct
 
@@ -8,7 +12,7 @@ namespace SawinProp3
 
 theorem weylGeneric_holds : WeylGenericStatement := weylGeneric
 
-theorem qbinomA_spec_holds : qbinomA_spec := qbinomA_spec_proof
+theorem quantumBinomialSpec_holds : QuantumBinomialSpec := quantumBinomialSpec_proof
 
 theorem wlatFree_holds : WlatFreeStatement := wlatFree
 
@@ -80,6 +84,11 @@ theorem intermediate : IntermediateStatement :=
 
 theorem weylFormulaConsistency_holds : WeylFormulaConsistency := weylFormulaConsistency
 
+theorem weylLadderConsistency_holds : WeylLadderConsistency := by
+  refine ⟨?_, ?_, ?_⟩ <;> ext i j <;> fin_cases i <;> fin_cases j <;>
+    simp [Emat, Fmat, Kmat, algebraMap_laurentQuantumInteger, algebraMap_T_two,
+      algebraMap_T_neg_two]
+
 theorem wlatGenericFiber_holds : WlatGenericFiber := wlatGenericFiber
 
 /-! ## Sawin's field `ℚ[q̂] = ℚ(i)`
@@ -120,7 +129,8 @@ end SawinProp3
 #print axioms SawinProp3.intermediate
 #print axioms SawinProp3.wlatFree_holds
 #print axioms SawinProp3.weylGeneric_holds
-#print axioms SawinProp3.qbinomA_spec_holds
+#print axioms SawinProp3.quantumBinomialSpec_holds
 #print axioms SawinProp3.weylFormulaConsistency_holds
+#print axioms SawinProp3.weylLadderConsistency_holds
 #print axioms SawinProp3.wlatGenericFiber_holds
 #print axioms SawinProp3.sawin_field

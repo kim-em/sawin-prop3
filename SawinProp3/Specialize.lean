@@ -1,7 +1,11 @@
-import SawinProp3.Generic
-import SawinProp3.Abstract
+module
+
+public import SawinProp3.Generic
+public import SawinProp3.Abstract
 
 /-! The specialisation `M = k ⊗_A W` and its concrete model `k^3`. -/
+
+@[expose] public section
 
 open LaurentPolynomial Matrix TensorProduct
 
@@ -188,19 +192,19 @@ theorem weylFormulaConsistency : WeylFormulaConsistency := by
   intro g
   rcases g with r | r | _ | _
   · rcases r with _ | _ | _ | r
-    · rw [ρq, genMat_E0]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp [qbinomA]
+    · rw [ρq, genMat_E0]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp
     · rw [ρq, genMat_E1]; simp only [weyl]; congr 1
-      ext i j; fin_cases i <;> fin_cases j <;> simp [qbinomA, Emat, hq2A]
-    · rw [ρq, genMat_E2]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp [qbinomA]
+      ext i j; fin_cases i <;> fin_cases j <;> simp [laurentQuantumInteger_two, Emat, hq2A]
+    · rw [ρq, genMat_E2]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp
     · rw [ρq, genMat_E3]; simp only [weyl, map_zero]
-      ext i j; fin_cases i <;> fin_cases j <;> simp <;> omega
+      ext i j; fin_cases i <;> fin_cases j <;> simp
   · rcases r with _ | _ | _ | r
-    · rw [ρq, genMat_F0]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp [qbinomA]
+    · rw [ρq, genMat_F0]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp
     · rw [ρq, genMat_F1]; simp only [weyl]; congr 1
-      ext i j; fin_cases i <;> fin_cases j <;> simp [qbinomA, Fmat, hq2A]
-    · rw [ρq, genMat_F2]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp [qbinomA]
+      ext i j; fin_cases i <;> fin_cases j <;> simp [laurentQuantumInteger_two, Fmat, hq2A]
+    · rw [ρq, genMat_F2]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp
     · rw [ρq, genMat_F3]; simp only [weyl, map_zero]
-      ext i j; fin_cases i <;> fin_cases j <;> simp <;> omega
+      ext i j; fin_cases i <;> fin_cases j <;> simp
   · rw [ρq, genMat, Kmat]; simp only [weyl]; congr 1
     ext i j; fin_cases i <;> fin_cases j <;> simp [algebraMap_T_two, algebraMap_T_neg_two]
   · rw [ρq, genMat, Kinvmat]; simp only [weyl]; congr 1

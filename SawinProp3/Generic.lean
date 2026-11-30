@@ -1,6 +1,10 @@
-import SawinProp3.Basic
+module
+
+public import SawinProp3.Basic
 
 /-! The generic Weyl module `W^2_q` and the lattice `W`. -/
+
+@[expose] public section
 
 open LaurentPolynomial Matrix
 

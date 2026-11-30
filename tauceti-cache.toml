@@ -1,0 +1,9 @@
+# Lake system configuration for fetching Tau Ceti's oleans from its public cache.
+# Used as: LAKE_CONFIG=tauceti-cache.toml lake cache get --package TauCeti \
+#            --repo TauCetiProject/TauCeti --service tauceti-public
+# The endpoints are the public, anonymous ones that Tau Ceti's scripts/lake-cache-get.sh uses.
+[[cache.service]]
+name = "tauceti-public"
+kind = "s3"
+artifactEndpoint = "https://cache.taucetiproject.org/artifacts"
+revisionEndpoint = "https://cache.taucetiproject.org/revisions"

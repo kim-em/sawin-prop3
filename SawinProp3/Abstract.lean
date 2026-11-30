@@ -1,4 +1,6 @@
-import SawinProp3.Basic
+module
+
+public import SawinProp3.Basic
 
 /-!
 # An abstract obstruction to Weyl filtrations
@@ -7,6 +9,8 @@ If `q̂^2 = -1`, `2 ≠ 0`, and `V` is a 3-dimensional module with `K^2 = 1`, a 
 `x₀` with `E^(2) F^(2) x₀ = x₀`, and no nonzero vector killed by `E^(1)`, `E^(2)` and fixed by
 `K`, then `V` has no Weyl filtration.
 -/
+
+@[expose] public section
 
 open LaurentPolynomial
 
@@ -30,7 +34,7 @@ theorem weyl_K_single_zero (n : ℕ) :
 
 theorem weyl_zero_F (r : ℕ) (hr : 1 ≤ r) : weyl k 0 (.F r) = 0 := by
   have : (Matrix.of fun (i j : Fin 1) =>
-      if (j : ℕ) + r = i then algebraMap A k (qbinomA i r) else 0) = 0 := by
+      if (j : ℕ) + r = i then algebraMap A k (TauCeti.laurentQuantumBinomial i r) else 0) = 0 := by
     ext i j
     have hi : (i : ℕ) = 0 := by omega
     have hj : (j : ℕ) = 0 := by omega
@@ -44,13 +48,10 @@ theorem algebraMap_q2_eq_zero (hq : algebraMap A k (T 1) ^ 2 = -1) :
   rw [map_add]
   linear_combination (algebraMap A k (T (-1))) * hq - (algebraMap A k (T 1)) * h1
 
-theorem qbinomA_two_one : qbinomA 2 1 = T 1 + T (-1) := by
-  simp [qbinomA]
-
 theorem weyl_two_E1_v1 (hq : algebraMap A k (T 1) ^ 2 = -1) :
     weyl k 2 (.E 1) (Pi.single 1 1) = 0 := by
   ext i; fin_cases i <;>
-    simp [weyl, Matrix.mulVec, dotProduct, Pi.single_apply, qbinomA_two_one,
+    simp [weyl, Matrix.mulVec, dotProduct, Pi.single_apply, laurentQuantumInteger_two,
       algebraMap_q2_eq_zero hq]
 
 theorem weyl_two_E2_v1 : weyl k 2 (.E 2) (Pi.single 1 1) = 0 := by

@@ -1,6 +1,10 @@
-import SawinProp3.Statement
+module
+
+public import SawinProp3.Statement
 
 /-! Basic facts about `q`, quantum integers and the Gaussian binomials. -/
+
+@[expose] public section
 
 open LaurentPolynomial
 
@@ -100,56 +104,58 @@ theorem qfact_one : qfact 1 = 1 := by
 theorem qfact_two : qfact 2 = qint 2 := by
   rw [qfact, qfact_one, mul_one]; norm_num
 
-/-- `q`-Pascal identity for quantum integers. -/
-theorem qint_pascal (m r : ℕ) :
-    q ^ ((r : ℤ) + 1) * qint ((m : ℤ) - r) + q ^ ((r : ℤ) - m) * qint ((r : ℤ) + 1) =
-      qint ((m : ℤ) + 1) := by
-  have hq := q_ne_zero
-  have hs := q_sub_q_inv_ne_zero
-  simp only [qint]
-  rw [eq_div_iff hs, add_mul, mul_div_assoc', mul_div_assoc', div_mul_cancel₀ _ hs,
-    div_mul_cancel₀ _ hs, mul_sub, mul_sub, ← zpow_add₀ hq, ← zpow_add₀ hq, ← zpow_add₀ hq,
-    ← zpow_add₀ hq, show (r : ℤ) + 1 + (m - r) = m + 1 by ring,
-    show (r : ℤ) + 1 + -(m - r) = r - m + (r + 1) by ring,
-    show (r : ℤ) - m + -(r + 1) = -(m + 1) by ring]
-  ring
-
-theorem qbinomA_eq_zero : ∀ m r : ℕ, m < r → qbinomA m r = 0
-  | 0, r + 1, _ => by simp [qbinomA]
-  | m + 1, r + 1, h => by
-    rw [qbinomA, qbinomA_eq_zero m (r + 1) (by omega), qbinomA_eq_zero m r (by omega)]
-    ring
-
 theorem qfact_succ (m : ℕ) : qfact (m + 1) = qint ((m : ℤ) + 1) * qfact m := by
   rw [qfact]
 
-theorem qbinomA_spec_proof : qbinomA_spec := by
-  intro m
-  induction m with
-  | zero => intro r hr; obtain rfl : r = 0 := by omega
-            simp [qbinomA, qfact]
-  | succ m ih =>
-    intro r hr
-    rcases r with _ | r
-    · simp [qbinomA, qfact]
-    · rw [qbinomA, map_add, map_mul, map_mul, algebraMap_T_Kf, algebraMap_T_Kf]
-      rcases Nat.lt_or_ge m (r + 1) with h | h
-      · obtain rfl : r = m := by omega
-        rw [qbinomA_eq_zero r (r + 1) (by omega), map_zero, mul_zero, zero_add]
-        have := ih r le_rfl
-        simp only [Nat.sub_self, qfact, mul_one] at this ⊢
-        rw [sub_self, zpow_zero, one_mul]
-        linear_combination qint ((r : ℤ) + 1) * this
-      · have h1 := ih (r + 1) h
-        have h2 := ih r (by omega)
-        have hsub : m + 1 - (r + 1) = m - r := by omega
-        have hmr : m - r = (m - (r + 1)) + 1 := by omega
-        have hcast : ((m - (r + 1) : ℕ) : ℤ) + 1 = (m : ℤ) - r := by omega
-        rw [hsub, qfact_succ, qfact_succ m, hmr, qfact_succ (m - (r + 1)), hcast]
-        rw [hmr, qfact_succ (m - (r + 1)), hcast] at h2
-        rw [qfact_succ r] at h1
-        rw [← qint_pascal m r]
-        linear_combination (q ^ ((r : ℤ) + 1) * qint ((m : ℤ) - r)) * h1 +
-          (q ^ ((r : ℤ) - m) * qint ((r : ℤ) + 1)) * h2
+/-! ### Comparison with Tau Ceti's quantum integers -/
+
+/-- `q` as a unit of `ℚ(q)`. -/
+noncomputable def qUnit : Kfˣ := Units.mk0 q q_ne_zero
+
+/-- A ring map `A → K` sending `q` to a unit `u` is Tau Ceti's evaluation of Laurent polynomials
+at `u`. -/
+theorem algebraMap_eq_laurentEval {K : Type*} [Field K] [Algebra A K] (u : Kˣ)
+    (hu : algebraMap A K (T 1) = u) (p : A) :
+    algebraMap A K p = TauCeti.laurentEval (R := ℤ) u p :=
+  congrArg (fun f : A →ₐ[ℤ] K => f p)
+    (TauCeti.laurentEval_unique u (algebraMap A K).toIntAlgHom hu)
+
+theorem qUnit_sub_ne_zero : (qUnit : Kf) - (qUnit : Kf)⁻¹ ≠ 0 := q_sub_q_inv_ne_zero
+
+/-- Sawin's `[n]_q` is Tau Ceti's field quantum integer at `q`. -/
+theorem qint_eq_quantumInteger (n : ℤ) : qint n = TauCeti.quantumInteger q n :=
+  (TauCeti.quantumInteger_def q n).symm
+
+/-- Sawin's `[m]_q!` is Tau Ceti's field quantum factorial at `q`. -/
+theorem qfact_eq_quantumFactorial : ∀ m : ℕ, qfact m = TauCeti.quantumFactorial q m
+  | 0 => by simp [qfact]
+  | m + 1 => by
+    rw [qfact_succ, qfact_eq_quantumFactorial m, TauCeti.quantumFactorial_succ,
+      qint_eq_quantumInteger, mul_comm]
+
+theorem algebraMap_laurentQuantumInteger (n : ℤ) :
+    algebraMap A Kf (TauCeti.laurentQuantumInteger n) = qint n := by
+  rw [algebraMap_eq_laurentEval qUnit rfl, qint_eq_quantumInteger,
+    TauCeti.laurentEval_laurentQuantumInteger qUnit_sub_ne_zero]
+  rfl
+
+theorem algebraMap_laurentQuantumFactorial (m : ℕ) :
+    algebraMap A Kf (TauCeti.laurentQuantumFactorial m) = qfact m := by
+  rw [algebraMap_eq_laurentEval qUnit rfl, qfact_eq_quantumFactorial,
+    TauCeti.laurentEval_laurentQuantumFactorial qUnit_sub_ne_zero]
+  rfl
+
+theorem laurentQuantumInteger_two : TauCeti.laurentQuantumInteger 2 = T 1 + T (-1) := by
+  rw [show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, TauCeti.laurentQuantumInteger_natCast_eq_sum]
+  simp [Finset.sum_range_succ, add_comm]
+
+theorem laurentQuantumBinomial_two_one : TauCeti.laurentQuantumBinomial 2 1 = T 1 + T (-1) := by
+  rw [TauCeti.laurentQuantumBinomial_one_right, Nat.cast_ofNat, laurentQuantumInteger_two]
+
+theorem quantumBinomialSpec_proof : QuantumBinomialSpec := by
+  refine ⟨algebraMap_laurentQuantumInteger, fun m r hr => ?_⟩
+  have := congrArg (algebraMap A Kf)
+    (TauCeti.laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial hr)
+  simpa only [map_mul, algebraMap_laurentQuantumFactorial] using this
 
 end SawinProp3
