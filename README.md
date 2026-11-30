@@ -16,6 +16,8 @@ There is no `sorry`, and every theorem depends only on `propext`, `Classical.cho
 `Quot.sound` (the `#print axioms` lines at the end of `SawinProp3/Main.lean` print this during the
 build).
 
+Copyright 2026 Kim Morrison. Released under the Apache License 2.0; see `LICENSE`.
+
 ## Building
 
 The project depends on Tau Ceti at a pinned commit of its `main` branch (see `lakefile.toml`),
