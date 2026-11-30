@@ -1,12 +1,17 @@
 module
 
-public import SawinProp3.Basic
+public import SawinProp3.Weyl
 
-/-! The generic Weyl module `W^2_q` and the lattice `W`. -/
+/-!
+# The lattice `W ⊆ W^2_q`
+
+Every element of `U_A` acts on `W`, in the coordinates of the basis `u`, by a matrix with entries
+in `A` (`exists_hasMat`). This gives `WlatStable`, and the matrices of the generators used later.
+-/
 
 @[expose] public section
 
-open LaurentPolynomial Matrix
+open LaurentPolynomial Matrix TauCeti TauCeti.QuantizedEnvelopingAlgebra
 
 namespace SawinProp3
 
@@ -22,6 +27,20 @@ noncomputable def q2A : A := T 1 + T (-1)
 theorem algebraMap_q2A : algebraMap A Kf q2A = qint 2 := by
   rw [q2A, map_add, algebraMap_T_Kf, algebraMap_T_Kf, qint_two, zpow_one, _root_.zpow_neg_one]
 
+/-! ### The matrices of `E` and `F` on `W^2_q` -/
+
+/-- `E` on `W^2_q`: `E v₁ = [2] v₀`, `E v₂ = v₁`. -/
+noncomputable def Emat : Matrix (Fin 3) (Fin 3) Kf := !![0, qint 2, 0; 0, 0, 1; 0, 0, 0]
+
+/-- `F` on `W^2_q`: `F v₀ = v₁`, `F v₁ = [2] v₂`. -/
+noncomputable def Fmat : Matrix (Fin 3) (Fin 3) Kf := !![0, 0, 0; 1, 0, 0; 0, qint 2, 0]
+
+theorem ladderE_two : (UqSl2.ladderMatrixE 2).map (algebraMap A Kf) = Emat := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Emat, algebraMap_laurentQuantumInteger]
+
+theorem ladderF_two : (UqSl2.ladderMatrixF 2).map (algebraMap A Kf) = Fmat := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [Fmat, algebraMap_laurentQuantumInteger]
+
 theorem Emat_sq : Emat ^ 2 = !![0, 0, qint 2; 0, 0, 0; 0, 0, 0] := by
   ext i j; fin_cases i <;> fin_cases j <;> simp [Emat, sq, Matrix.mul_apply, Fin.sum_univ_three]
 
@@ -36,121 +55,200 @@ theorem Fmat_cube : Fmat ^ 3 = 0 := by
   rw [pow_succ, Fmat_sq]
   ext i j; fin_cases i <;> fin_cases j <;> simp [Fmat, Matrix.mul_apply, Fin.sum_univ_three]
 
-theorem genMat_E0 : genMat (.E 0) = 1 := by simp [genMat, qfact]
-theorem genMat_F0 : genMat (.F 0) = 1 := by simp [genMat, qfact]
-theorem genMat_E1 : genMat (.E 1) = Emat := by simp [genMat, qfact_one]
-theorem genMat_F1 : genMat (.F 1) = Fmat := by simp [genMat, qfact_one]
+/-- `E^(r) = E^r / [r]!` on `W^2_q`. -/
+noncomputable def EM (r : ℕ) : Matrix (Fin 3) (Fin 3) Kf := (qfact r)⁻¹ • Emat ^ r
 
-theorem genMat_E2 : genMat (.E 2) = !![0, 0, 1; 0, 0, 0; 0, 0, 0] := by
-  rw [genMat, Emat_sq, qfact_two]
+/-- `F^(r) = F^r / [r]!` on `W^2_q`. -/
+noncomputable def FM (r : ℕ) : Matrix (Fin 3) (Fin 3) Kf := (qfact r)⁻¹ • Fmat ^ r
+
+theorem EM_zero : EM 0 = 1 := by simp [EM, qfact]
+theorem FM_zero : FM 0 = 1 := by simp [FM, qfact]
+theorem EM_one : EM 1 = Emat := by simp [EM, qfact_one]
+theorem FM_one : FM 1 = Fmat := by simp [FM, qfact_one]
+
+theorem EM_two : EM 2 = !![0, 0, 1; 0, 0, 0; 0, 0, 0] := by
+  rw [EM, Emat_sq, qfact_two]
   have := qint_two_ne_zero
   ext i j; fin_cases i <;> fin_cases j <;> simp [this]
 
-theorem genMat_F2 : genMat (.F 2) = !![0, 0, 0; 0, 0, 0; 1, 0, 0] := by
-  rw [genMat, Fmat_sq, qfact_two]
+theorem FM_two : FM 2 = !![0, 0, 0; 0, 0, 0; 1, 0, 0] := by
+  rw [FM, Fmat_sq, qfact_two]
   have := qint_two_ne_zero
   ext i j; fin_cases i <;> fin_cases j <;> simp [this]
 
-theorem genMat_E3 (r : ℕ) : genMat (.E (r + 3)) = 0 := by
-  rw [genMat, pow_add, pow_three, ← pow_three, Emat_cube]; simp
+theorem EM_three (r : ℕ) : EM (r + 3) = 0 := by
+  rw [EM, pow_add, pow_three, ← pow_three, Emat_cube]; simp
 
-theorem genMat_F3 (r : ℕ) : genMat (.F (r + 3)) = 0 := by
-  rw [genMat, pow_add, pow_three, ← pow_three, Fmat_cube]; simp
+theorem FM_three (r : ℕ) : FM (r + 3) = 0 := by
+  rw [FM, pow_add, pow_three, ← pow_three, Fmat_cube]; simp
 
-theorem weylGeneric : WeylGenericStatement := by
-  have hq := q_ne_zero
-  have hs := q_sub_q_inv_ne_zero
-  refine ⟨hs, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [Kmat, Kinvmat, hq]
-  · ext i j; fin_cases i <;> fin_cases j <;> simp [Kmat, Kinvmat, hq]
-  · ext i j; fin_cases i <;> fin_cases j <;>
-      simp [Kmat, Kinvmat, Emat, Matrix.mul_apply, Fin.sum_univ_three]
-  · ext i j; fin_cases i <;> fin_cases j <;>
-      simp [Kmat, Kinvmat, Fmat, Matrix.mul_apply, Fin.sum_univ_three]
-  · have hk : (q - q⁻¹)⁻¹ * (q ^ 2 - q⁻¹ ^ 2) = q + q⁻¹ := by
-      rw [inv_mul_eq_iff_eq_mul₀ hs]; ring
-    ext i j; fin_cases i <;> fin_cases j <;>
-      simp [Kmat, Kinvmat, Emat, Fmat, qint_two, mul_sub] <;>
-      first
-        | linear_combination hk
-        | linear_combination -hk
-  · ext i; fin_cases i <;> simp [ρq, genMat_E1, Emat, v, Matrix.mulVec, dotProduct,
-      Fin.sum_univ_three]
-  · ext i; fin_cases i <;> simp [ρq, genMat, Kmat, v]
-  · ext i; fin_cases i <;> simp [ρq, genMat_F1, Fmat, v, Matrix.mulVec, dotProduct,
-      Fin.sum_univ_three]
-  · ext i; fin_cases i <;> simp [ρq, genMat_F2, v, Matrix.mulVec, dotProduct,
-      Fin.sum_univ_three]
+theorem Ediv_smul (r : ℕ) (w : WeylQ 2) : (Ediv r : Uv) • w = Matrix.toLin' (EM r) w := by
+  rw [Ediv_coe, weylQ_smul_def, weylRep_quantumDividedPower, weylRep, lift_e, EM,
+    map_smul, Matrix.toLin'_pow, qfact_eq_quantumFactorial]
+  change ((quantumFactorial q r)⁻¹ • Matrix.toLin' ((UqSl2.ladderMatrixE 2).map _) ^ r) w = _
+  rw [ladderE_two]
 
-/-! ## The lattice -/
+theorem Fdiv_smul (r : ℕ) (w : WeylQ 2) : (Fdiv r : Uv) • w = Matrix.toLin' (FM r) w := by
+  rw [Fdiv_coe, weylQ_smul_def, weylRep_quantumDividedPower, weylRep, lift_f, FM,
+    map_smul, Matrix.toLin'_pow, qfact_eq_quantumFactorial]
+  change ((quantumFactorial q r)⁻¹ • Matrix.toLin' ((UqSl2.ladderMatrixF 2).map _) ^ r) w = _
+  rw [ladderF_two]
 
-/-- The matrices of the generators on `W` in the basis `u`; all entries lie in `A`. -/
-noncomputable def AMat : Gen → Matrix (Fin 3) (Fin 3) A
-  | .E 0 => 1
-  | .E 1 => !![0, 1, 0; 0, 0, q2A; 0, 0, 0]
-  | .E 2 => !![0, 0, 1; 0, 0, 0; 0, 0, 0]
-  | .E (_ + 3) => 0
-  | .F 0 => 1
-  | .F 1 => !![0, 0, 0; q2A, 0, 0; 0, 1, 0]
-  | .F 2 => !![0, 0, 0; 0, 0, 0; 1, 0, 0]
-  | .F (_ + 3) => 0
-  | .K => Matrix.diagonal ![T 2, 1, T (-2)]
-  | .Kinv => Matrix.diagonal ![T (-2), 1, T 2]
+/-! ### Coordinates in the basis `u` -/
 
 /-- Coordinates in the basis `u`. -/
-noncomputable def ι : (Fin 3 → A) →ₗ[A] (Fin 3 → Kf) := Fintype.linearCombination A u
+noncomputable def ι : (Fin 3 → A) →ₗ[A] WeylQ 2 := Fintype.linearCombination A u
 
 theorem ι_apply (a : Fin 3 → A) :
-    ι a = ![algebraMap A Kf (a 0), algebraMap A Kf (a 1) * (qint 2)⁻¹, algebraMap A Kf (a 2)] := by
+    ι a = (![algebraMap A Kf (a 0), algebraMap A Kf (a 1) * (qint 2)⁻¹, algebraMap A Kf (a 2)] :
+      Fin 3 → Kf) := by
   ext j; fin_cases j <;>
-    simp [ι, Fintype.linearCombination_apply, Fin.sum_univ_three, u, v, Algebra.smul_def]
+    simp [ι, Fintype.linearCombination_apply, Fin.sum_univ_three, u, v, vj, Algebra.smul_def]
 
-theorem ρq_ι (g : Gen) (a : Fin 3 → A) : ρq g (ι a) = ι (AMat g *ᵥ a) := by
+theorem ι_coord (a : Fin 3 → A) (j : Fin 3) :
+    (ι a : Fin 3 → Kf) j =
+      ![algebraMap A Kf (a 0), algebraMap A Kf (a 1) * (qint 2)⁻¹, algebraMap A Kf (a 2)] j := by
+  rw [ι_apply]
+
+/-- `x ∈ U_q` acts on `W` in the coordinates `ι` by the `A`-matrix `P`. -/
+def HasMat (x : Uv) (P : Matrix (Fin 3) (Fin 3) A) : Prop := ∀ a, x • ι a = ι (P *ᵥ a)
+
+theorem hasMat_mul {x y : Uv} {P Q : Matrix (Fin 3) (Fin 3) A} (hx : HasMat x P)
+    (hy : HasMat y Q) : HasMat (x * y) (P * Q) := fun a => by
+  rw [mul_smul, hy, hx, mulVec_mulVec]
+
+theorem hasMat_add {x y : Uv} {P Q : Matrix (Fin 3) (Fin 3) A} (hx : HasMat x P)
+    (hy : HasMat y Q) : HasMat (x + y) (P + Q) := fun a => by
+  rw [add_smul, hx, hy, add_mulVec, map_add]
+
+theorem hasMat_algebraMap (c : A) : HasMat (algebraMap A Uv c) (Matrix.scalar (Fin 3) c) :=
+  fun a => by
+    have : Matrix.scalar (Fin 3) c *ᵥ a = c • a := by
+      ext j; simp [Matrix.scalar_apply, mulVec_diagonal]
+    rw [algebraMap_smul, this, map_smul]
+
+/-- An element acting diagonally on the basis `v_j` with eigenvalues in `A`. -/
+theorem hasMat_diag {x : Uv} (c : Fin 3 → A)
+    (hx : ∀ j : Fin 3, x • vj 2 j = algebraMap A Kf (c j) • vj 2 j) :
+    HasMat x (Matrix.diagonal c) := by
+  have hrep : weylRep 2 x = Matrix.toLin' (Matrix.diagonal fun j => algebraMap A Kf (c j)) :=
+    Ladder.end_ext 2 fun j => by
+      change x • wv 2 j = _
+      rw [wv_fin, hx, ← wv_fin, Ladder.toLin'_diagonal_vec]
+  intro a
+  ext j
+  rw [weylQ_smul_def, hrep]
+  simp only [Matrix.toLin'_apply, Matrix.mulVec_diagonal]
+  rw [ι_coord, ι_coord]
+  fin_cases j <;> simp [mulVec_diagonal, mul_assoc]
+
+theorem hasMat_Ediv (r : ℕ) : HasMat (Ediv r)
+    (match r with
+      | 0 => 1
+      | 1 => !![0, 1, 0; 0, 0, q2A; 0, 0, 0]
+      | 2 => !![0, 0, 1; 0, 0, 0; 0, 0, 0]
+      | _ + 3 => 0) := by
   have h2 := qint_two_ne_zero
-  have hq := q_ne_zero
-  rw [ι_apply, ι_apply, ρq, Matrix.toLin'_apply]
-  rcases g with r | r | _ | _
-  · rcases r with _ | _ | _ | r
-    · rw [genMat_E0]; simp [AMat]
-    · rw [genMat_E1]
-      ext j; fin_cases j <;>
-        simp [AMat, Emat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, algebraMap_q2A] <;> field_simp
-    · rw [genMat_E2]
-      ext j; fin_cases j <;> simp [AMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
-    · rw [genMat_E3]; ext j; fin_cases j <;> simp [AMat]
-  · rcases r with _ | _ | _ | r
-    · rw [genMat_F0]; simp [AMat]
-    · rw [genMat_F1]
-      ext j; fin_cases j <;>
-        simp [AMat, Fmat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, algebraMap_q2A] <;> field_simp
-    · rw [genMat_F2]
-      ext j; fin_cases j <;> simp [AMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
-    · rw [genMat_F3]; ext j; fin_cases j <;> simp [AMat]
-  · ext j; fin_cases j <;>
-      simp [genMat, AMat, Kmat, Matrix.mulVec_diagonal, algebraMap_T_two, algebraMap_T_neg_two] <;> ring
-  · ext j; fin_cases j <;>
-      simp [genMat, AMat, Kinvmat, Matrix.mulVec_diagonal, algebraMap_T_two, algebraMap_T_neg_two] <;> ring
+  intro a
+  rw [Ediv_smul, ι_apply, ι_apply, Matrix.toLin'_apply]
+  rcases r with _ | _ | _ | r
+  · rw [EM_zero]; simp
+  · rw [EM_one]
+    ext j; fin_cases j <;>
+      simp [Emat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, algebraMap_q2A] <;> field_simp
+  · rw [EM_two]
+    ext j; fin_cases j <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  · rw [EM_three]; ext j; fin_cases j <;> simp
+
+theorem hasMat_Fdiv (r : ℕ) : HasMat (Fdiv r)
+    (match r with
+      | 0 => 1
+      | 1 => !![0, 0, 0; q2A, 0, 0; 0, 1, 0]
+      | 2 => !![0, 0, 0; 0, 0, 0; 1, 0, 0]
+      | _ + 3 => 0) := by
+  have h2 := qint_two_ne_zero
+  intro a
+  rw [Fdiv_smul, ι_apply, ι_apply, Matrix.toLin'_apply]
+  rcases r with _ | _ | _ | r
+  · rw [FM_zero]; simp
+  · rw [FM_one]
+    ext j; fin_cases j <;>
+      simp [Fmat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, algebraMap_q2A] <;> field_simp
+  · rw [FM_two]
+    ext j; fin_cases j <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+  · rw [FM_three]; ext j; fin_cases j <;> simp
+
+theorem hasMat_k (y : ℤ) :
+    HasMat (k D q y) (Matrix.diagonal fun j : Fin 3 => T (y * (2 - 2 * j))) :=
+  hasMat_diag _ fun j => by rw [← wv_fin, k_smul_wv, algebraMap_T_Kf]; rfl
+
+theorem hasMat_toralBinomial (y c : ℤ) (m : ℕ) : HasMat (toralBinomial D q q y c m)
+    (Matrix.diagonal fun j : Fin 3 => signedLaurentQuantumBinomial (c + y * (2 - 2 * j)) m) :=
+  hasMat_diag _ fun j => by
+    rw [← wv_fin, toralBinomial_smul_of_weight (k_smul_wv 2 y j)]
+    rfl
+
+/-- Row `1` of the matrix is divisible by `[2]` outside the diagonal. -/
+def GoodMat (P : Matrix (Fin 3) (Fin 3) A) : Prop := q2A ∣ P 1 0 ∧ q2A ∣ P 1 2
+
+theorem goodMat_mul {P Q : Matrix (Fin 3) (Fin 3) A} (hP : GoodMat P) (hQ : GoodMat Q) :
+    GoodMat (P * Q) := by
+  simp only [GoodMat, Matrix.mul_apply, Fin.sum_univ_three]
+  exact ⟨dvd_add (dvd_add (dvd_mul_of_dvd_left hP.1 _) (dvd_mul_of_dvd_right hQ.1 _))
+      (dvd_mul_of_dvd_left hP.2 _),
+    dvd_add (dvd_add (dvd_mul_of_dvd_left hP.1 _) (dvd_mul_of_dvd_right hQ.2 _))
+      (dvd_mul_of_dvd_left hP.2 _)⟩
+
+theorem goodMat_diagonal (c : Fin 3 → A) : GoodMat (Matrix.diagonal c) := by
+  simp [GoodMat]
+
+/-- Every element of `U_A` acts on `W` by an `A`-matrix, whose row `1` is divisible by `[2]` off
+the diagonal. -/
+theorem exists_hasMat {x : Uv} (hx : x ∈ UA) : ∃ P, HasMat x P ∧ GoodMat P := by
+  refine integralForm_induction (fun _ r => ?_) (fun _ r => ?_) (fun y => ?_) (fun _ m => ?_)
+    (fun y c m => ?_) (fun c => ?_) (fun x y ⟨P, hP, gP⟩ ⟨Q, hQ, gQ⟩ => ?_)
+    (fun x y ⟨P, hP, gP⟩ ⟨Q, hQ, gQ⟩ => ?_) hx
+  · refine ⟨_, hasMat_Ediv r, ?_⟩
+    rcases r with _ | _ | _ | r <;> simp [GoodMat]
+  · refine ⟨_, hasMat_Fdiv r, ?_⟩
+    rcases r with _ | _ | _ | r <;> simp [GoodMat]
+  · exact ⟨_, hasMat_k y, goodMat_diagonal _⟩
+  · rw [simpleToralBinomial_eq]
+    exact ⟨_, hasMat_toralBinomial 1 0 m, goodMat_diagonal _⟩
+  · exact ⟨_, hasMat_toralBinomial y c m, goodMat_diagonal _⟩
+  · exact ⟨_, hasMat_algebraMap c, by simp [GoodMat, Matrix.scalar_apply]⟩
+  · exact ⟨_, hasMat_add hP hQ, by
+      simp only [GoodMat, Matrix.add_apply]; exact ⟨dvd_add gP.1 gQ.1, dvd_add gP.2 gQ.2⟩⟩
+  · exact ⟨_, hasMat_mul hP hQ, goodMat_mul gP gQ⟩
 
 theorem Wlat_eq_range : Wlat = LinearMap.range ι := by
   rw [Wlat, ι, Fintype.range_linearCombination]
 
-theorem wlatStable : WlatStable := by
-  intro g x hx
-  rw [Wlat_eq_range] at hx ⊢
-  obtain ⟨a, rfl⟩ := hx
-  exact ⟨AMat g *ᵥ a, (ρq_ι g a).symm⟩
+theorem smul_mem_Wlat {x : Uv} (hx : x ∈ UA) {w : WeylQ 2} (hw : w ∈ Wlat) : x • w ∈ Wlat := by
+  obtain ⟨P, hP, -⟩ := exists_hasMat hx
+  rw [Wlat_eq_range] at hw ⊢
+  obtain ⟨a, rfl⟩ := hw
+  exact ⟨P *ᵥ a, (hP a).symm⟩
+
+theorem wlatStable : WlatStable := fun _ hx _ hw =>
+  smul_mem_Wlat (subset_integralForm D Kf hx) hw
+
+/-! ### `W` is free -/
 
 theorem ι_injective : Function.Injective ι := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro a ha
-  rw [ι_apply] at ha
-  have hinj := IsFractionRing.injective A Kf
   have h2 := qint_two_ne_zero
-  have h0 := congrFun ha 0
-  have h1 := congrFun ha 1
-  have h2' := congrFun ha 2
+  have hc : ∀ j, (ι a) j = 0 := fun j => by rw [ha]; rfl
+  have h0 := hc 0
+  have h1 := hc 1
+  have h2' := hc 2
+  rw [ι_coord] at h0 h1 h2'
   simp [h2] at h0 h1 h2'
-  ext j; fin_cases j <;> simp [h0, h1, h2']
+  funext j; fin_cases j
+  · exact h0
+  · exact h1
+  · exact h2'
 
 theorem u_linearIndependent_A : LinearIndependent A u := by
   rw [Fintype.linearIndependent_iff]
@@ -163,10 +261,11 @@ theorem u_linearIndependent_Kf : LinearIndependent Kf u := by
   rw [Fintype.linearIndependent_iff]
   intro c hc i
   have h2 := qint_two_ne_zero
-  have h0 := congrFun hc 0
-  have h1 := congrFun hc 1
-  have h2' := congrFun hc 2
-  simp [Fin.sum_univ_three, u, v, h2] at h0 h1 h2'
+  have hc' : (∑ i, c i • u i : Fin 3 → Kf) = 0 := hc
+  have h0 := congrFun hc' 0
+  have h1 := congrFun hc' 1
+  have h2' := congrFun hc' 2
+  simp [Fin.sum_univ_three, u, v, vj, h2] at h0 h1 h2'
   fin_cases i <;> simp [h0, h1, h2']
 
 theorem u_span_Kf : Submodule.span Kf (Set.range u) = ⊤ := by
@@ -182,26 +281,19 @@ theorem u_span_Kf : Submodule.span Kf (Set.range u) = ⊤ := by
       rw [this]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, rfl⟩)
     · exact Submodule.subset_span ⟨2, rfl⟩
-  simpa [v] using hv i
+  simpa [v, vj] using hv i
 
 /-- The `A`-basis of `W` given by `u`. -/
 noncomputable def bW : Module.Basis (Fin 3) A Wlat := Module.Basis.span u_linearIndependent_A
 
-theorem bW_apply (i : Fin 3) : (bW i : Fin 3 → Kf) = u i := congrArg Subtype.val (Module.Basis.span_apply _ i)
+theorem bW_apply (i : Fin 3) : (bW i : WeylQ 2) = u i :=
+  congrArg Subtype.val (Module.Basis.span_apply _ i)
 
 /-- The `ℚ(q)`-basis of `W^2_q` given by `u`. -/
-noncomputable def bKf : Module.Basis (Fin 3) Kf (Fin 3 → Kf) :=
+noncomputable def bKf : Module.Basis (Fin 3) Kf (WeylQ 2) :=
   Module.Basis.mk u_linearIndependent_Kf u_span_Kf.ge
 
-theorem wlatFree : WlatFreeStatement := by
-  refine ⟨⟨bW, bW_apply⟩, u_linearIndependent_Kf, u_span_Kf, ?_⟩
-  let b' := Algebra.TensorProduct.basis Kf bW
-  have : LinearMap.liftBaseChange Kf Wlat.subtype = (b'.equiv bKf (Equiv.refl _)).toLinearMap := by
-    apply b'.ext
-    intro i
-    rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply]
-    simp [b', Algebra.TensorProduct.basis_apply, bKf, bW_apply]
-  rw [this]
-  exact (b'.equiv bKf (Equiv.refl _)).bijective
+theorem wlatFree : WlatFreeStatement :=
+  ⟨⟨bW, bW_apply⟩, u_linearIndependent_Kf, u_span_Kf⟩
 
 end SawinProp3

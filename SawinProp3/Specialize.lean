@@ -3,220 +3,318 @@ module
 public import SawinProp3.Generic
 public import SawinProp3.Abstract
 
-/-! The specialisation `M = k ⊗_A W` and its concrete model `k^3`. -/
+/-!
+# The specialisations `M = k ⊗_A W` and `W^n_k = k ⊗_A W^n_A`
+
+`M` is identified with `k^3` through the basis `1 ⊗ u_j`; an element of `U_A` acting on `W` by
+the `A`-matrix `P` acts on `k^3` by `P` specialised along `A → k`.
+-/
 
 @[expose] public section
 
-open LaurentPolynomial Matrix TensorProduct
+open LaurentPolynomial Matrix TensorProduct TauCeti TauCeti.QuantizedEnvelopingAlgebra
 
 namespace SawinProp3
 
-/-! ## Generated submodules and isomorphisms -/
+/-! ### The base-change action -/
 
-section General
+section BaseChange
 
-variable {k : Type*} [Field k] {V V' : Type*} [AddCommGroup V] [Module k V]
-  [AddCommGroup V'] [Module k V']
+variable {k : Type*} [CommRing k] [Algebra A k] {B : Type*} [Semiring B] [Algebra A B]
+  {N : Type*} [AddCommMonoid N] [Module A N] [Module B N] [IsScalarTower A B N]
 
-theorem generated_isSubmod (ρ : Gen → Module.End k V) (x : V) :
-    IsSubmod ρ (generated ρ x) := by
-  intro g y hy
-  rw [generated, Submodule.mem_sInf] at hy ⊢
-  intro S hS
-  exact hS.1 g y (hy S hS)
+theorem tmul_smul_tmul (a c : k) (x : B) (w : N) :
+    (a ⊗ₜ[A] x : k ⊗[A] B) • (c ⊗ₜ[A] w : k ⊗[A] N) = (a * c) ⊗ₜ (x • w) := by
+  rw [baseChange_smul_def, baseChangeRep, Algebra.TensorProduct.lift_tmul, mul_apply_eq_comp,
+    Algebra.ofId_apply, Module.algebraMap_end_apply, AlgHom.comp_apply]
+  change a • LinearMap.baseChange k (Algebra.lsmul A A N x) (c ⊗ₜ w) = _
+  rw [LinearMap.baseChange_tmul, Algebra.lsmul_coe, smul_tmul', smul_eq_mul]
 
-theorem mem_generated (ρ : Gen → Module.End k V) (x : V) : x ∈ generated ρ x := by
-  rw [generated, Submodule.mem_sInf]
-  exact fun S hS => hS.2
+theorem one_tmul_smul_tmul (x : B) (c : k) (w : N) :
+    ((1 : k) ⊗ₜ[A] x : k ⊗[A] B) • (c ⊗ₜ[A] w : k ⊗[A] N) = c ⊗ₜ (x • w) := by
+  rw [tmul_smul_tmul, one_mul]
 
-theorem generated_le (ρ : Gen → Module.End k V) {x : V} {S : Submodule k V}
-    (hS : IsSubmod ρ S) (hx : x ∈ S) : generated ρ x ≤ S :=
-  sInf_le ⟨hS, hx⟩
+theorem tmul_uk_smul (c : k) (x : B) (m : k ⊗[A] N) :
+    (c ⊗ₜ[A] x : k ⊗[A] B) • m = c • (((1 : k) ⊗ₜ[A] x : k ⊗[A] B) • m) := by
+  induction m using TensorProduct.inductionOn with
+  | tmul a w => rw [tmul_smul_tmul, one_tmul_smul_tmul, smul_tmul', smul_eq_mul]
+  | add x y hx hy => simp only [smul_add, hx, hy]
 
-theorem generated_map (ρ : Gen → Module.End k V) (σ : Gen → Module.End k V') (e : V ≃ₗ[k] V')
-    (he : ∀ g x, e (ρ g x) = σ g (e x)) (x : V) :
-    generated σ (e x) = (generated ρ x).map e.toLinearMap := by
-  apply le_antisymm
-  · apply generated_le
-    · rintro g _ ⟨y, hy, rfl⟩
-      exact ⟨ρ g y, generated_isSubmod ρ x g y hy, he g y⟩
-    · exact ⟨x, mem_generated ρ x, rfl⟩
-  · rw [Submodule.map_le_iff_le_comap]
-    apply generated_le
-    · intro g y hy
-      simp only [Submodule.mem_comap, LinearEquiv.coe_coe] at hy ⊢
-      rw [he]
-      exact generated_isSubmod σ _ g _ hy
-    · exact mem_generated σ (e x)
+end BaseChange
 
-end General
+/-- A `U_k`-submodule is stable under a subset `S` of `U_A` generating `U_A` as soon as it is
+stable under `1 ⊗ S`; here we only need the converse direction for single elements. -/
+theorem uk_smul_mem {k : Type*} [Field k] [Algebra A k] (N : Type*) [AddCommGroup N] [Module A N]
+    [Module UA N] [IsScalarTower A UA N] (S : Submodule k (k ⊗[A] N))
+    (hS : ∀ x : UA, ∀ m ∈ S, ((1 : k) ⊗ₜ[A] x : Uk k) • m ∈ S) (z : Uk k) {m : k ⊗[A] N}
+    (hm : m ∈ S) : z • m ∈ S := by
+  induction z using TensorProduct.inductionOn with
+  | tmul c x => rw [tmul_uk_smul]; exact S.smul_mem c (hS x m hm)
+  | add x y hx hy => rw [add_smul]; exact add_mem hx hy
 
-variable (k : Type*) [Field k] [Algebra A k]
+/-! ### Scalars -/
 
-/-! ## The concrete model `k^3` -/
+section Scalars
 
-/-- The generators on `k^3`, by the matrices `AMat` specialised along `A → k`. -/
-noncomputable def ρc (g : Gen) : Module.End k (Fin 3 → k) :=
-  Matrix.toLin' ((AMat g).map (algebraMap A k))
+variable {k : Type*} [Field k] [Algebra A k]
 
-variable {k}
+theorem algebraMap_q2_eq_zero (hq : algebraMap A k (T 1) ^ 2 = -1) :
+    algebraMap A k (T 1 + T (-1)) = 0 := by
+  have h1 : algebraMap A k (T 1) * algebraMap A k (T (-1)) = 1 := by
+    rw [← map_mul, ← T_add]; simp
+  rw [map_add]
+  linear_combination (algebraMap A k (T (-1))) * hq - (algebraMap A k (T 1)) * h1
 
-section Concrete
-
-variable (hq : algebraMap A k (T 1) ^ 2 = -1)
-include hq
-
-theorem alg_T_two : algebraMap A k (T 2) = -1 := by
+theorem alg_T_two (hq : algebraMap A k (T 1) ^ 2 = -1) : algebraMap A k (T 2) = -1 := by
   rw [algebraMap_T, show (2 : ℤ) = ((2 : ℕ) : ℤ) from rfl, zpow_natCast, hq]
 
-theorem alg_T_neg_two : algebraMap A k (T (-2)) = -1 := by
+theorem alg_T_neg_two (hq : algebraMap A k (T 1) ^ 2 = -1) : algebraMap A k (T (-2)) = -1 := by
   rw [algebraMap_T, show (-2 : ℤ) = -((2 : ℕ) : ℤ) from rfl, _root_.zpow_neg, zpow_natCast, hq]
   norm_num
 
-theorem alg_q2A : algebraMap A k q2A = 0 := algebraMap_q2_eq_zero hq
+theorem alg_q2A (hq : algebraMap A k (T 1) ^ 2 = -1) : algebraMap A k q2A = 0 :=
+  algebraMap_q2_eq_zero hq
 
-theorem ρc_K_K (x : Fin 3 → k) : ρc k .K (ρc k .K x) = x := by
-  ext j; fin_cases j <;>
-    simp [ρc, AMat, Matrix.mulVec_diagonal, alg_T_two hq, alg_T_neg_two hq]
+end Scalars
 
-omit hq in
-theorem ρc_E2_F2 : ρc k (.E 2) (ρc k (.F 2) (Pi.single 0 1)) = Pi.single 0 1 := by
-  ext j; fin_cases j <;>
-    simp [ρc, AMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+/-! ### The module `M = k ⊗_A W` -/
 
-theorem ρc_fix (x : Fin 3 → k) (h2 : (2 : k) ≠ 0) (h1 : ρc k (.E 1) x = 0)
-    (h2' : ρc k (.E 2) x = 0) (hK : ρc k .K x = x) : x = 0 := by
-  have e1 := congrFun h1 0
-  have e2 := congrFun h2' 0
-  have e3 := congrFun hK 0
-  simp [ρc, AMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, alg_T_two hq] at e1 e2 e3
-  have e3' : x 0 = 0 := by
-    have : (2 : k) * x 0 = 0 := by linear_combination -e3
-    simpa [h2] using this
-  ext j; fin_cases j <;> simp [e1, e2, e3']
+section M
 
-/-- The subspace `x₁ = 0`, i.e. the span of `u₀` and `u₂`. -/
-noncomputable def S02 : Submodule k (Fin 3 → k) := LinearMap.ker (LinearMap.proj 1)
+variable (h : WlatStable)
 
-theorem S02_isSubmod : IsSubmod (ρc k) S02 := by
-  intro g x hx
-  simp only [S02, LinearMap.mem_ker, LinearMap.proj_apply] at hx ⊢
-  rcases g with r | r | _ | _
-  · rcases r with _ | _ | _ | r <;>
-      simp [ρc, AMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, hx, alg_q2A hq]
-  · rcases r with _ | _ | _ | r <;>
-      simp [ρc, AMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three, hx, alg_q2A hq]
-  · simp [ρc, AMat, Matrix.mulVec_diagonal, hx]
-  · simp [ρc, AMat, Matrix.mulVec_diagonal, hx]
+/-- `W` as an `A`-module is the same whether viewed as `Wlat` or as the `U_A`-module `Wmod h`. -/
+noncomputable def wmodEquiv : Wlat ≃ₗ[A] Wmod h where
+  toFun w := ⟨w, (mem_integralFormSubmodule _ _).mpr w.2⟩
+  invFun w := ⟨w, (mem_integralFormSubmodule _ _).mp w.2⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
 
-theorem generated_ρc : generated (ρc k) (Pi.single 0 1) = S02 := by
-  apply le_antisymm
-  · exact generated_le _ (S02_isSubmod hq) (by simp [S02])
-  · intro x hx
-    simp only [S02, LinearMap.mem_ker, LinearMap.proj_apply] at hx
-    have h0 := mem_generated (ρc k) (Pi.single 0 1)
-    have h2 : (Pi.single 2 1 : Fin 3 → k) ∈ generated (ρc k) (Pi.single 0 1) := by
-      have := generated_isSubmod (ρc k) (Pi.single 0 1) (.F 2) _ h0
-      convert this using 1
-      ext j; fin_cases j <;> simp [ρc, AMat, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
-    have : x = x 0 • Pi.single 0 1 + x 2 • Pi.single 2 1 := by
-      ext j; fin_cases j <;> simp [hx]
-    rw [this]
-    exact Submodule.add_mem _ (Submodule.smul_mem _ _ h0) (Submodule.smul_mem _ _ h2)
+/-- The `A`-basis `u` of `W`. -/
+noncomputable def bWm : Module.Basis (Fin 3) A (Wmod h) := bW.map (wmodEquiv h)
 
-omit hq [Algebra A k] in
-theorem finrank_S02 : Module.finrank k (S02 (k := k)) = 2 := by
-  have h := LinearMap.finrank_range_add_finrank_ker (LinearMap.proj (R := k)
-    (φ := fun _ : Fin 3 => k) 1)
-  have hr : LinearMap.range (LinearMap.proj (R := k) (φ := fun _ : Fin 3 => k) 1) = ⊤ := by
-    rw [LinearMap.range_eq_top]
-    intro c
-    exact ⟨Pi.single 1 c, by simp⟩
-  rw [hr, finrank_top, Module.finrank_self, Module.finrank_fin_fun] at h
-  rw [S02]
-  omega
+theorem bWm_apply (i : Fin 3) : (bWm h i : WeylQ 2) = u i := by
+  rw [bWm, Module.Basis.map_apply]; exact bW_apply i
 
-end Concrete
+theorem ι_equivFun (w : Wmod h) : ι ((bWm h).equivFun w) = w := by
+  conv_rhs => rw [← (bWm h).sum_equivFun w]
+  rw [ι, Fintype.linearCombination_apply, Submodule.coe_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Submodule.coe_smul_of_tower, bWm_apply]
 
-/-! ## The isomorphism `k ⊗_A W ≅ k^3` -/
-
-theorem ι_eq (c : Fin 3 → A) : ι c = (bW.equivFun.symm c : Fin 3 → Kf) := by
-  simp [ι, Fintype.linearCombination_apply, Module.Basis.equivFun_symm_apply, bW_apply]
-
-theorem bW_equivFun_ρW (h : WlatStable) (g : Gen) (w : Wlat) :
-    bW.equivFun (ρW h g w) = AMat g *ᵥ bW.equivFun w := by
+theorem equivFun_smul {x : Uv} (hx : x ∈ UA) {P : Matrix (Fin 3) (Fin 3) A} (hP : HasMat x P)
+    (w : Wmod h) : (bWm h).equivFun ((⟨x, hx⟩ : UA) • w : Wmod h) = P *ᵥ (bWm h).equivFun w := by
   apply ι_injective
-  rw [← ρq_ι, ι_eq, ι_eq]
-  simp only [LinearEquiv.symm_apply_apply]
+  rw [ι_equivFun, ← hP, ι_equivFun]
   rfl
 
-variable (k) in
-/-- The `k`-linear identification `k ⊗_A W ≅ k^3` from the basis `u`. -/
-noncomputable def eM : (k ⊗[A] Wlat) ≃ₗ[k] (Fin 3 → k) :=
-  (Algebra.TensorProduct.basis k bW).equivFun
+variable (k : Type*) [Field k] [Algebra A k]
 
-theorem eM_tmul (a : k) (w : Wlat) :
-    eM k (a ⊗ₜ w) = a • fun j => algebraMap A k (bW.equivFun w j) := by
+/-- The `k`-linear identification `M = k ⊗_A W ≅ k^3` from the basis `u`. -/
+noncomputable def eM : (k ⊗[A] Wmod h) ≃ₗ[k] (Fin 3 → k) :=
+  (Algebra.TensorProduct.basis k (bWm h)).equivFun
+
+variable {k}
+
+theorem eM_tmul (a : k) (w : Wmod h) :
+    eM h k (a ⊗ₜ w) = a • fun j => algebraMap A k ((bWm h).equivFun w j) := by
   ext j
   simp [eM, Module.Basis.equivFun_apply, Algebra.TensorProduct.basis_repr_tmul]
 
-theorem eM_comm (h : WlatStable) (g : Gen) (x : k ⊗[A] Wlat) :
-    eM k (ρM k h g x) = ρc k g (eM k x) := by
-  induction x using TensorProduct.inductionOn with
+/-- An element of `U_A` acting on `W` by the matrix `P` acts on `M ≅ k^3` by `P` specialised. -/
+theorem eM_smul {x : Uv} (hx : x ∈ UA) {P : Matrix (Fin 3) (Fin 3) A} (hP : HasMat x P)
+    (m : k ⊗[A] Wmod h) :
+    eM h k (((1 : k) ⊗ₜ[A] (⟨x, hx⟩ : UA) : Uk k) • m) = (P.map (algebraMap A k)) *ᵥ eM h k m := by
+  induction m using TensorProduct.inductionOn with
   | tmul a w =>
-    rw [ρM, LinearMap.baseChange_tmul, eM_tmul, eM_tmul, map_smul, bW_equivFun_ρW]
+    rw [one_tmul_smul_tmul, eM_tmul, eM_tmul, mulVec_smul, equivFun_smul h hx hP]
     congr 1
     ext j
     rw [RingHom.map_mulVec]
-    simp [ρc, Function.comp_def]
-  | add x y hx hy => simp only [map_add, hx, hy]
+    rfl
+  | add x y hx' hy' => rw [smul_add, map_add, map_add, hx', hy', mulVec_add]
 
-theorem eM_u₀M : eM k (u₀M k) = Pi.single 0 1 := by
-  have : u₀M k = Algebra.TensorProduct.basis k bW 0 := by
+theorem eM_u₀M : eM h k (u₀M k h) = Pi.single 0 1 := by
+  have : u₀M k h = Algebra.TensorProduct.basis k (bWm h) 0 := by
     rw [Algebra.TensorProduct.basis_apply, u₀M]
     congr 1
-    exact Subtype.ext (bW_apply 0).symm
+    exact Subtype.ext (bWm_apply h 0).symm
   rw [this, eM]
   ext j
   rw [Module.Basis.equivFun_self]
   fin_cases j <;> simp
 
-end SawinProp3
+theorem finrank_M : Module.finrank k (k ⊗[A] Wmod h) = 3 := by
+  rw [(eM h k).finrank_eq, Module.finrank_fin_fun]
 
-namespace SawinProp3
+instance : FiniteDimensional k (k ⊗[A] Wmod h) :=
+  LinearEquiv.finiteDimensional (eM h k).symm
 
-theorem weylFormulaConsistency : WeylFormulaConsistency := by
-  have h2 := qint_two_ne_zero
-  have hq := q_ne_zero
-  have hq2A : algebraMap A Kf (T 1 + T (-1)) = qint 2 := algebraMap_q2A
-  intro g
-  rcases g with r | r | _ | _
-  · rcases r with _ | _ | _ | r
-    · rw [ρq, genMat_E0]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp
-    · rw [ρq, genMat_E1]; simp only [weyl]; congr 1
-      ext i j; fin_cases i <;> fin_cases j <;> simp [laurentQuantumInteger_two, Emat, hq2A]
-    · rw [ρq, genMat_E2]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp
-    · rw [ρq, genMat_E3]; simp only [weyl, map_zero]
-      ext i j; fin_cases i <;> fin_cases j <;> simp
-  · rcases r with _ | _ | _ | r
-    · rw [ρq, genMat_F0]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp
-    · rw [ρq, genMat_F1]; simp only [weyl]; congr 1
-      ext i j; fin_cases i <;> fin_cases j <;> simp [laurentQuantumInteger_two, Fmat, hq2A]
-    · rw [ρq, genMat_F2]; simp only [weyl]; congr 1; ext i j; fin_cases i <;> fin_cases j <;> simp
-    · rw [ρq, genMat_F3]; simp only [weyl, map_zero]
-      ext i j; fin_cases i <;> fin_cases j <;> simp
-  · rw [ρq, genMat, Kmat]; simp only [weyl]; congr 1
-    ext i j; fin_cases i <;> fin_cases j <;> simp [algebraMap_T_two, algebraMap_T_neg_two]
-  · rw [ρq, genMat, Kinvmat]; simp only [weyl]; congr 1
-    ext i j; fin_cases i <;> fin_cases j <;> simp [algebraMap_T_two, algebraMap_T_neg_two]
+/-! The four generators used in the obstruction, and their matrices on `k^3`. -/
 
-theorem wlatGenericFiber : WlatGenericFiber := by
-  intro h g x
-  induction x using TensorProduct.inductionOn with
-  | tmul a w =>
-    simp only [LinearMap.baseChange_tmul, LinearMap.liftBaseChange_tmul, Submodule.subtype_apply,
-      map_smul]
-    rfl
-  | add x y hx hy => simp only [map_add, hx, hy]
+theorem Ediv_mem (r : ℕ) : (Ediv r : Uv) ∈ UA := (Ediv r).2
+theorem Fdiv_mem (r : ℕ) : (Fdiv r : Uv) ∈ UA := (Fdiv r).2
+theorem Kgen_mem : (Kgen : Uv) ∈ UA := Kgen.2
+
+theorem hasMat_E1 : HasMat (Ediv 1) !![0, 1, 0; 0, 0, q2A; 0, 0, 0] := hasMat_Ediv 1
+theorem hasMat_E2 : HasMat (Ediv 2) !![0, 0, 1; 0, 0, 0; 0, 0, 0] := hasMat_Ediv 2
+theorem hasMat_F2 : HasMat (Fdiv 2) !![0, 0, 0; 0, 0, 0; 1, 0, 0] := hasMat_Fdiv 2
+theorem hasMat_K : HasMat Kgen (Matrix.diagonal fun j : Fin 3 => T (1 * (2 - 2 * j))) := hasMat_k 1
+
+theorem eM_E1 (m : k ⊗[A] Wmod h) :
+    eM h k (((1 : k) ⊗ₜ[A] Ediv 1 : Uk k) • m) =
+      (!![0, 1, 0; 0, 0, q2A; 0, 0, 0] : Matrix (Fin 3) (Fin 3) A).map (algebraMap A k) *ᵥ
+        eM h k m :=
+  eM_smul h (Ediv_mem 1) hasMat_E1 m
+
+theorem eM_E2 (m : k ⊗[A] Wmod h) :
+    eM h k (((1 : k) ⊗ₜ[A] Ediv 2 : Uk k) • m) =
+      (!![0, 0, 1; 0, 0, 0; 0, 0, 0] : Matrix (Fin 3) (Fin 3) A).map (algebraMap A k) *ᵥ
+        eM h k m :=
+  eM_smul h (Ediv_mem 2) hasMat_E2 m
+
+theorem eM_F2 (m : k ⊗[A] Wmod h) :
+    eM h k (((1 : k) ⊗ₜ[A] Fdiv 2 : Uk k) • m) =
+      (!![0, 0, 0; 0, 0, 0; 1, 0, 0] : Matrix (Fin 3) (Fin 3) A).map (algebraMap A k) *ᵥ
+        eM h k m :=
+  eM_smul h (Fdiv_mem 2) hasMat_F2 m
+
+theorem eM_K (m : k ⊗[A] Wmod h) :
+    eM h k (((1 : k) ⊗ₜ[A] Kgen : Uk k) • m) =
+      (Matrix.diagonal fun j : Fin 3 => T (1 * (2 - 2 * j))).map (algebraMap A k) *ᵥ eM h k m :=
+  eM_smul h Kgen_mem hasMat_K m
+
+variable (hq : algebraMap A k (T 1) ^ 2 = -1)
+include hq
+
+theorem M_K_K (m : k ⊗[A] Wmod h) :
+    ((1 : k) ⊗ₜ[A] Kgen : Uk k) • ((1 : k) ⊗ₜ[A] Kgen : Uk k) • m = m := by
+  apply (eM h k).injective
+  rw [eM_K, eM_K]
+  ext j; fin_cases j <;>
+    simp [Matrix.mulVec_diagonal, -algebraMap_T_eq_laurentParameter_zpow, alg_T_two hq,
+      alg_T_neg_two hq]
+
+omit hq in
+theorem M_E2_F2 :
+    ((1 : k) ⊗ₜ[A] Ediv 2 : Uk k) • ((1 : k) ⊗ₜ[A] Fdiv 2 : Uk k) • u₀M k h = u₀M k h := by
+  apply (eM h k).injective
+  rw [eM_E2, eM_F2, eM_u₀M]
+  ext j; fin_cases j <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+
+theorem M_fix (h2 : (2 : k) ≠ 0) (m : k ⊗[A] Wmod h)
+    (h1 : ((1 : k) ⊗ₜ[A] Ediv 1 : Uk k) • m = 0) (h2' : ((1 : k) ⊗ₜ[A] Ediv 2 : Uk k) • m = 0)
+    (hK : ((1 : k) ⊗ₜ[A] Kgen : Uk k) • m = m) : m = 0 := by
+  apply (eM h k).injective
+  rw [map_zero]
+  have e1 := congrFun (congrArg (eM h k) h1) 0
+  have e2 := congrFun (congrArg (eM h k) h2') 0
+  have e3 := congrFun (congrArg (eM h k) hK) 0
+  rw [eM_E1] at e1
+  rw [eM_E2] at e2
+  rw [eM_K] at e3
+  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, -algebraMap_T_eq_laurentParameter_zpow,
+    alg_T_two hq] at e1 e2 e3
+  have e3' : eM h k m 0 = 0 := by
+    have : (2 : k) * eM h k m 0 = 0 := by linear_combination -e3
+    simpa [h2] using this
+  ext j; fin_cases j <;> simp [e1, e2, e3']
+
+/-- The subspace `x₁ = 0` of `M`, the span of `1 ⊗ u₀` and `1 ⊗ u₂`, is stable under `U_k`. -/
+noncomputable def S02 : Submodule (Uk k) (k ⊗[A] Wmod h) where
+  carrier := {m | eM h k m 1 = 0}
+  add_mem' ha hb := by simp_all
+  zero_mem' := by simp
+  smul_mem' z m hm := by
+    let S : Submodule k (k ⊗[A] Wmod h) :=
+      LinearMap.ker ((LinearMap.proj (R := k) (φ := fun _ : Fin 3 => k) 1).comp
+        (eM h k).toLinearMap)
+    have hS : ∀ x : UA, ∀ m ∈ S, ((1 : k) ⊗ₜ[A] x : Uk k) • m ∈ S := fun x m hm => by
+      obtain ⟨P, hP, ⟨a, ha⟩, ⟨b, hb⟩⟩ := exists_hasMat x.2
+      simp only [S, LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+        LinearMap.proj_apply] at hm ⊢
+      rw [eM_smul h x.2 hP]
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, hm, ha, hb, alg_q2A hq]
+    have := uk_smul_mem (Wmod h) S hS z (show m ∈ S from hm)
+    simpa [S] using this
+
+end M
+
+/-! ### The specialised Weyl modules `W^n_k` -/
+
+section WeylK
+
+variable (k : Type*) [Field k] [Algebra A k]
+
+/-- The basis `1 ⊗ v_j` of `W^n_k`. -/
+noncomputable def bWk (n : ℕ) : Module.Basis (Fin (n + 1)) k (WeylK k n) :=
+  Algebra.TensorProduct.basis k (weylABasis n)
+
+theorem finrank_weylK (n : ℕ) : Module.finrank k (WeylK k n) = n + 1 := by
+  rw [Module.finrank_eq_card_basis (bWk k n), Fintype.card_fin]
+
+variable {k}
+
+theorem coe_UA_smul {n : ℕ} (x : UA) (w : WeylA n) : ((x • w : WeylA n) : WeylQ n) = (x : Uv) • w :=
+  rfl
+
+theorem Kgen_smul_v0 (n : ℕ) : Kgen • weylABasis n 0 = (T n : A) • weylABasis n 0 := by
+  apply Subtype.ext
+  rw [coe_UA_smul, Submodule.coe_smul_of_tower, weylABasis_apply, ← wv_fin]
+  change QuantizedEnvelopingAlgebra.k D q 1 • _ = _
+  rw [k_smul_wv, show (1 : ℤ) * ((n : ℤ) - 2 * ((0 : Fin (n + 1)) : ℕ)) = n by simp,
+    ← algebraMap_T_Kf, algebraMap_smul]
+
+theorem weylK_K_v0 (n : ℕ) :
+    ((1 : k) ⊗ₜ[A] Kgen : Uk k) • bWk k n 0 = algebraMap A k (T 1) ^ n • bWk k n 0 := by
+  rw [bWk, Algebra.TensorProduct.basis_apply, one_tmul_smul_tmul, Kgen_smul_v0,
+    TensorProduct.tmul_smul,
+    ← algebraMap_smul k, algebraMap_T, zpow_natCast]
+
+theorem weylK_F2_zero (w : WeylK k 0) : ((1 : k) ⊗ₜ[A] Fdiv 2 : Uk k) • w = 0 := by
+  have hF : ∀ v : WeylQ 0, (Fdiv 2 : Uv) • v = 0 := by
+    have : weylRep 0 (Fdiv 2) = 0 := Ladder.end_ext 0 fun j => by
+      fin_cases j
+      change (Fdiv 2 : Uv) • wv 0 ((0 : ℕ) : ℤ) = 0
+      rw [Fdiv_smul_wv]
+      have : wv 0 ((0 : ℕ) + (2 : ℕ)) = 0 := Ladder.vec_eq_zero 0 (by omega)
+      rw [this, smul_zero]
+    intro v
+    rw [weylQ_smul_def, this, LinearMap.zero_apply]
+  induction w using TensorProduct.inductionOn with
+  | tmul c x =>
+    rw [one_tmul_smul_tmul, show Fdiv 2 • x = 0 from Subtype.ext (hF _), tmul_zero]
+  | add x y hx hy => rw [smul_add, hx, hy, add_zero]
+
+theorem weylK_two (hq : algebraMap A k (T 1) ^ 2 = -1) :
+    ((1 : k) ⊗ₜ[A] Ediv 1 : Uk k) • bWk k 2 1 = 0 ∧ ((1 : k) ⊗ₜ[A] Ediv 2 : Uk k) • bWk k 2 1 = 0 ∧
+      ((1 : k) ⊗ₜ[A] Kgen : Uk k) • bWk k 2 1 = bWk k 2 1 := by
+  have hb1 : ((weylABasis 2 1 : WeylA 2) : WeylQ 2) = wv 2 (1 : ℕ) := by
+    rw [weylABasis_apply, ← wv_fin]; rfl
+  have hb0 : ((weylABasis 2 0 : WeylA 2) : WeylQ 2) = wv 2 (0 : ℕ) := by
+    rw [weylABasis_apply, ← wv_fin]; rfl
+  simp only [bWk, Algebra.TensorProduct.basis_apply, one_tmul_smul_tmul]
+  refine ⟨?_, ?_, ?_⟩
+  · have : Ediv 1 • weylABasis 2 1 = q2A • weylABasis 2 0 := Subtype.ext <| by
+      rw [coe_UA_smul, Submodule.coe_smul_of_tower, hb1, hb0, Ediv_smul_wv 2 1 1 (by omega),
+        algebraMap_smul, laurentQuantumBinomial_two_one, q2A]
+      rfl
+    rw [this, TensorProduct.tmul_smul, ← algebraMap_smul k, alg_q2A hq, zero_smul]
+  · have : Ediv 2 • weylABasis 2 1 = 0 := Subtype.ext <| by
+      rw [coe_UA_smul, hb1, Ediv_smul_wv 2 2 1 (by omega)]
+      have : wv 2 ((1 : ℕ) - (2 : ℕ)) = 0 := Ladder.vec_eq_zero 2 (by omega)
+      rw [this, smul_zero]
+      rfl
+    rw [this, tmul_zero]
+  · have : Kgen • weylABasis 2 1 = weylABasis 2 1 := Subtype.ext <| by
+      rw [coe_UA_smul, hb1]
+      change QuantizedEnvelopingAlgebra.k D q 1 • _ = _
+      rw [k_smul_wv]
+      simp
+    rw [this]
+
+end WeylK
 
 end SawinProp3

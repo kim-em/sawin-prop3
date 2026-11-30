@@ -44,7 +44,7 @@ theorem T_two_ne_neg_one : (T 2 : A) ≠ -1 := by
   rw [ev2_T, map_neg, map_one] at this
   norm_num at this
 
-theorem q_eq : q = algebraMap A Kf (T 1) := rfl
+theorem q_eq : q = algebraMap A Kf (T 1) := TauCeti.laurentParameter_def Kf
 
 theorem q_ne_zero : q ≠ 0 := by
   intro h
@@ -53,7 +53,8 @@ theorem q_ne_zero : q ≠ 0 := by
   rw [← q_eq, h, zero_mul] at h1
   exact zero_ne_one h1
 
-theorem algebraMap_T_Kf (n : ℤ) : algebraMap A Kf (T n) = q ^ n := algebraMap_T n
+theorem algebraMap_T_Kf (n : ℤ) : algebraMap A Kf (T n) = q ^ n := by
+  rw [q_eq]; exact algebraMap_T n
 
 theorem q_sq_ne_one : q ^ 2 ≠ 1 := by
   intro h
@@ -135,13 +136,13 @@ theorem qfact_eq_quantumFactorial : ∀ m : ℕ, qfact m = TauCeti.quantumFactor
 
 theorem algebraMap_laurentQuantumInteger (n : ℤ) :
     algebraMap A Kf (TauCeti.laurentQuantumInteger n) = qint n := by
-  rw [algebraMap_eq_laurentEval qUnit rfl, qint_eq_quantumInteger,
+  rw [algebraMap_eq_laurentEval qUnit q_eq.symm, qint_eq_quantumInteger,
     TauCeti.laurentEval_laurentQuantumInteger qUnit_sub_ne_zero]
   rfl
 
 theorem algebraMap_laurentQuantumFactorial (m : ℕ) :
     algebraMap A Kf (TauCeti.laurentQuantumFactorial m) = qfact m := by
-  rw [algebraMap_eq_laurentEval qUnit rfl, qfact_eq_quantumFactorial,
+  rw [algebraMap_eq_laurentEval qUnit q_eq.symm, qfact_eq_quantumFactorial,
     TauCeti.laurentEval_laurentQuantumFactorial qUnit_sub_ne_zero]
   rfl
 
@@ -152,10 +153,7 @@ theorem laurentQuantumInteger_two : TauCeti.laurentQuantumInteger 2 = T 1 + T (-
 theorem laurentQuantumBinomial_two_one : TauCeti.laurentQuantumBinomial 2 1 = T 1 + T (-1) := by
   rw [TauCeti.laurentQuantumBinomial_one_right, Nat.cast_ofNat, laurentQuantumInteger_two]
 
-theorem quantumBinomialSpec_proof : QuantumBinomialSpec := by
-  refine ⟨algebraMap_laurentQuantumInteger, fun m r hr => ?_⟩
-  have := congrArg (algebraMap A Kf)
-    (TauCeti.laurentQuantumBinomial_mul_laurentQuantumFactorial_mul_laurentQuantumFactorial hr)
-  simpa only [map_mul, algebraMap_laurentQuantumFactorial] using this
+theorem quantumIntegerSpec_proof : QuantumIntegerSpec :=
+  ⟨q_eq, algebraMap_laurentQuantumInteger, fun m => (qfact_eq_quantumFactorial m).symm⟩
 
 end SawinProp3
