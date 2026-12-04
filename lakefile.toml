@@ -4,7 +4,7 @@ defaultTargets = ["SawinProp3"]
 [[require]]
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti"
-rev = "6369daa1b8fea0b74f29e0a0452db56a77418f75"
+rev = "4dd693cf48b0686d59eb71d3dfb3059781329107"
 
 [[lean_lib]]
 name = "SawinProp3"

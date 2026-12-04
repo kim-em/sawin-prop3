@@ -37,27 +37,6 @@ theorem simpleToralBinomial_eq (m : ℕ) :
 theorem quantumFactorial_q_ne_zero (m : ℕ) : quantumFactorial q m ≠ 0 :=
   quantumFactorial_ne_zero (isGenericQuantumParameter_laurentParameter Kf) m
 
-/-- The value of the toral binomial polynomial at `q^N` is the signed Gaussian `[c + N choose m]`,
-an element of `A`. -/
-theorem laurentEval_zpow_toralBinomialPolynomial (N c : ℤ) (m : ℕ) :
-    laurentEval (Units.mk0 (q ^ N) (zpow_ne_zero _ q_ne_zero)) (toralBinomialPolynomial q c m) =
-      algebraMap A Kf (signedLaurentQuantumBinomial (c + N) m) := by
-  rw [← counitAlgHom_toralBinomial_laurentParameter (D := D) (K := Kf) (0 : ℤ) (c + N)
-    (quantumFactorial_q_ne_zero m), counitAlgHom_toralBinomial, laurentEval_toralBinomialPolynomial]
-  refine Finset.prod_congr rfl fun s _ => ?_
-  have hq := q_ne_zero
-  rw [Units.val_mk0, ← zpow_add₀ hq, ← zpow_neg, ← zpow_add₀ hq]
-  congr 2 <;> ring_nf
-
-/-- On a vector of `K`-weight `q^N` (in a `U_q`-module over `ℚ(q)`), the toral binomial
-`[K_y; c choose m]` acts by the signed Gaussian `[c + N choose m] ∈ A`. -/
-theorem toralBinomial_smul_of_weight {V : Type*} [AddCommMonoid V] [Module Kf V] [Module Uv V]
-    [IsScalarTower Kf Uv V] {y N : ℤ} {w : V} (hw : k D q y • w = q ^ N • w) (c : ℤ) (m : ℕ) :
-    toralBinomial D q q y c m • w =
-      algebraMap A Kf (signedLaurentQuantumBinomial (c + N) m) • w := by
-  rw [toralBinomial_smul_of_k_smul D q (a := Units.mk0 (q ^ N) (zpow_ne_zero _ q_ne_zero)) hw,
-    laurentEval_zpow_toralBinomialPolynomial]
-
 /-! ### `W^n_q` -/
 
 instance (n : ℕ) : IsScalarTower Kf Uv (WeylQ n) where
@@ -202,7 +181,8 @@ theorem span_stable (hE : ∀ r i, (Ediv r : Uv) • b i ∈ Submodule.span A (S
   have hB : ∀ y c m i, toralBinomial D q q y c m • b i ∈ Submodule.span A (Set.range b) :=
     fun y c m i => by
       obtain ⟨N, hN⟩ := hwt i
-      rw [toralBinomial_smul_of_weight (hN y), algebraMap_smul]
+      rw [toralBinomial_smul_of_k_smul_zpow D (hN y) c (quantumFactorial_q_ne_zero m),
+        algebraMap_smul]
       exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
   rw [integralFormGenerators_subset_iff]
   refine ⟨fun _ r w hw => smul_mem_span b (hE r) hw, fun _ r w hw => smul_mem_span b (hF r) hw,

@@ -84,15 +84,15 @@ theorem FM_three (r : ℕ) : FM (r + 3) = 0 := by
 
 theorem Ediv_smul (r : ℕ) (w : WeylQ 2) : (Ediv r : Uv) • w = Matrix.toLin' (EM r) w := by
   rw [Ediv_coe, weylQ_smul_def, weylRep_quantumDividedPower, weylRep, lift_e, EM,
-    map_smul, Matrix.toLin'_pow, qfact_eq_quantumFactorial]
+    map_smul, Matrix.toLin'_apply', Matrix.mulVecLin_pow, qfact_eq_quantumFactorial]
   change ((quantumFactorial q r)⁻¹ • Matrix.toLin' ((UqSl2.ladderMatrixE 2).map _) ^ r) w = _
-  rw [ladderE_two]
+  rw [ladderE_two, Matrix.toLin'_apply']
 
 theorem Fdiv_smul (r : ℕ) (w : WeylQ 2) : (Fdiv r : Uv) • w = Matrix.toLin' (FM r) w := by
   rw [Fdiv_coe, weylQ_smul_def, weylRep_quantumDividedPower, weylRep, lift_f, FM,
-    map_smul, Matrix.toLin'_pow, qfact_eq_quantumFactorial]
+    map_smul, Matrix.toLin'_apply', Matrix.mulVecLin_pow, qfact_eq_quantumFactorial]
   change ((quantumFactorial q r)⁻¹ • Matrix.toLin' ((UqSl2.ladderMatrixF 2).map _) ^ r) w = _
-  rw [ladderF_two]
+  rw [ladderF_two, Matrix.toLin'_apply']
 
 /-! ### Coordinates in the basis `u` -/
 
@@ -138,7 +138,7 @@ theorem hasMat_diag {x : Uv} (c : Fin 3 → A)
   intro a
   ext j
   rw [weylQ_smul_def, hrep]
-  simp only [Matrix.toLin'_apply, Matrix.mulVec_diagonal]
+  simp only [Matrix.toLin'_apply', Matrix.mulVecLin_apply, Matrix.mulVec_diagonal]
   rw [ι_coord, ι_coord]
   fin_cases j <;> simp [mulVec_diagonal, mul_assoc]
 
@@ -150,7 +150,7 @@ theorem hasMat_Ediv (r : ℕ) : HasMat (Ediv r)
       | _ + 3 => 0) := by
   have h2 := qint_two_ne_zero
   intro a
-  rw [Ediv_smul, ι_apply, ι_apply, Matrix.toLin'_apply]
+  rw [Ediv_smul, ι_apply, ι_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   rcases r with _ | _ | _ | r
   · rw [EM_zero]; simp
   · rw [EM_one]
@@ -168,7 +168,7 @@ theorem hasMat_Fdiv (r : ℕ) : HasMat (Fdiv r)
       | _ + 3 => 0) := by
   have h2 := qint_two_ne_zero
   intro a
-  rw [Fdiv_smul, ι_apply, ι_apply, Matrix.toLin'_apply]
+  rw [Fdiv_smul, ι_apply, ι_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   rcases r with _ | _ | _ | r
   · rw [FM_zero]; simp
   · rw [FM_one]
@@ -183,9 +183,10 @@ theorem hasMat_k (y : ℤ) :
   hasMat_diag _ fun j => by rw [← wv_fin, k_smul_wv, algebraMap_T_Kf]; rfl
 
 theorem hasMat_toralBinomial (y c : ℤ) (m : ℕ) : HasMat (toralBinomial D q q y c m)
-    (Matrix.diagonal fun j : Fin 3 => signedLaurentQuantumBinomial (c + y * (2 - 2 * j)) m) :=
+    (Matrix.diagonal fun j : Fin 3 => signedLaurentQuantumBinomial (y * (2 - 2 * j) + c) m) :=
   hasMat_diag _ fun j => by
-    rw [← wv_fin, toralBinomial_smul_of_weight (k_smul_wv 2 y j)]
+    rw [← wv_fin, toralBinomial_smul_of_k_smul_zpow D (k_smul_wv 2 y j) c
+      (quantumFactorial_q_ne_zero m)]
     rfl
 
 /-- Row `1` of the matrix is divisible by `[2]` outside the diagonal. -/

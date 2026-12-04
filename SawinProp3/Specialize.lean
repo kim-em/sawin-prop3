@@ -233,7 +233,7 @@ noncomputable def S02 : Submodule (Uk k) (k ⊗[A] Wmod h) where
         (eM h k).toLinearMap)
     have hS : ∀ x : UA, ∀ m ∈ S, ((1 : k) ⊗ₜ[A] x : Uk k) • m ∈ S := fun x m hm => by
       obtain ⟨P, hP, ⟨a, ha⟩, ⟨b, hb⟩⟩ := exists_hasMat x.2
-      simp only [S, LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe,
+      simp only [S, LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
         LinearMap.proj_apply] at hm ⊢
       rw [eM_smul h x.2 hP]
       simp [Matrix.mulVec, dotProduct, Fin.sum_univ_three, hm, ha, hb, alg_q2A hq]

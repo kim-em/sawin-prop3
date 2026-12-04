@@ -26,7 +26,7 @@ theorem wlatGenericFiber_holds : WlatGenericFiber := by
         (b'.equiv bKf (Equiv.refl _)).toLinearMap := by
       apply b'.ext
       intro i
-      rw [LinearEquiv.coe_coe, Module.Basis.equiv_apply, Algebra.TensorProduct.basis_apply,
+      rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, Algebra.TensorProduct.basis_apply,
         LinearMap.liftBaseChange_tmul, one_smul]
       simp only [LinearMap.coe_restrictScalars, Submodule.subtype_apply, bWm_apply, bKf,
         Equiv.refl_apply, Module.Basis.coe_mk]

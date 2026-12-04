@@ -155,9 +155,10 @@ The other proved statements:
 - `TauCeti.QuantizedEnvelopingAlgebra.integralForm`, `integralFormGenerators`,
   `integralForm_induction`, `integralFormSubmodule` (`.../IntegralForm.lean`): Lusztig's integral
   form, and lattices stable under its generators as `U_A`-modules.
-- `toralBinomial`, `simpleToralBinomial`, `toralBinomial_smul_of_k_smul`,
-  `counitAlgHom_toralBinomial_laurentParameter` (`.../ToralBinomial.lean`, `IntegralForm.lean`):
-  the toral binomials, and their values on weight vectors.
+- `toralBinomial`, `simpleToralBinomial`, `toralBinomial_smul_of_k_smul_zpow`
+  (`.../ToralBinomial.lean`, `IntegralForm.lean`): the toral binomials, and their values on weight
+  vectors (on a vector of `K_y`-weight `q^N`, `[K_y; c choose m]` acts by the signed Gaussian
+  `[N + c choose m] ∈ A`).
 - `TauCeti.quantumDividedPower`, `TauCeti.quantumFactorial`, `TauCeti.quantumInteger`,
   `TauCeti.laurentQuantumInteger`, `TauCeti.laurentQuantumFactorial`,
   `TauCeti.laurentQuantumBinomial` and its factorial identity: the quantum integers, in the

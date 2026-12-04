@@ -100,22 +100,22 @@ theorem end_ext {f g : Module.End K (Fin (n + 1) → K)}
 theorem toLin'_E (j : ℤ) :
     Matrix.toLin' (matE (K := K) n) (vec n j) =
       algebraMap ℤ[T;T⁻¹] K (laurentQuantumInteger (n - j + 1)) • vec n (j - 1) := by
-  rw [Matrix.toLin'_apply, matE_vec]
+  rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, matE_vec]
 
 theorem toLin'_F (j : ℤ) :
     Matrix.toLin' (matF (K := K) n) (vec n j) =
       algebraMap ℤ[T;T⁻¹] K (laurentQuantumInteger (j + 1)) • vec n (j + 1) := by
-  rw [Matrix.toLin'_apply, matF_vec]
+  rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, matF_vec]
 
 theorem toLin'_K (y j : ℤ) :
     Matrix.toLin' (matK (K := K) n y) (vec n j) =
       algebraMap ℤ[T;T⁻¹] K (T (y * ((n : ℤ) - 2 * j))) • vec n j := by
-  rw [Matrix.toLin'_apply, matK_vec]
+  rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply, matK_vec]
 
 omit [Algebra ℤ[T;T⁻¹] K] in
 theorem toLin'_diagonal_vec (d : Fin (n + 1) → K) (j : Fin (n + 1)) :
     Matrix.toLin' (Matrix.diagonal d) (vec n j) = d j • vec n j := by
-  rw [Matrix.toLin'_apply]
+  rw [Matrix.toLin'_apply', Matrix.mulVecLin_apply]
   ext i
   simp only [Matrix.mulVec_diagonal, Pi.smul_apply, vec, smul_eq_mul]
   split_ifs with h
@@ -129,7 +129,7 @@ theorem T_mul_mul_T (c : ℤ[T;T⁻¹]) (a b : ℤ) : T a * (c * T b) = T (a + b
   rw [mul_left_comm, ← T_add, mul_comm]
 
 theorem matK_zero : Matrix.toLin' (matK (K := K) n 0) = 1 := by
-  simp [matK, Matrix.toLin'_one]
+  simp [matK]
   rfl
 
 theorem matK_mul (y z : ℤ) :
