@@ -25,15 +25,14 @@ Mathlib. Fetch Mathlib's oleans and Tau Ceti's oleans from their caches, then bu
 
 ```bash
 lake exe cache get
-LAKE_CONFIG=tauceti-cache.toml lake cache get --package TauCeti \
-  --repo TauCetiProject/TauCeti --service tauceti-public
+lake cache get --package=TauCeti
 lake build
 ```
 
-The second command reads Tau Ceti's public, anonymous olean cache (the endpoints are in
-`tauceti-cache.toml`). Without it, `lake build` compiles the needed part of Tau Ceti from source.
-Tau Ceti's own `scripts/lake-cache-get.sh` looks up outputs for the root package of the
-workspace, so it does not find them from a downstream project like this one.
+The second command fetches Tau Ceti's oleans from the cache service that Tau Ceti's lakefile
+declares; no further configuration is needed. Tau Ceti publishes these for its snapshot tags
+(`main-YYYY-MM-DD`), so pin one of those. Lake looks at the pinned commit and up to 99 before it;
+if it finds none, `lake build` compiles the needed part of Tau Ceti from source.
 
 ## Files
 
