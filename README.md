@@ -20,20 +20,27 @@ Copyright 2026 Kim Morrison. Released under the Apache License 2.0; see `LICENSE
 
 ## Building
 
-The project depends on Tau Ceti at a pinned commit (see `lakefile.toml`), which in turn pins
+The project depends on Tau Ceti at a toolchain tag (see `lakefile.toml`), which in turn pins
 Mathlib. Fetch Mathlib's oleans and Tau Ceti's oleans from their caches, then build:
 
 ```bash
 lake exe cache get
-LAKE_CONFIG=tauceti-cache.toml lake cache get --package TauCeti \
-  --repo TauCetiProject/TauCeti --service tauceti-public
+lake cache get --package=TauCeti
 lake build
 ```
 
-The second command reads Tau Ceti's public, anonymous olean cache (the endpoints are in
-`tauceti-cache.toml`). Without it, `lake build` compiles the needed part of Tau Ceti from source.
-Tau Ceti's own `scripts/lake-cache-get.sh` looks up outputs for the root package of the
-workspace, so it does not find them from a downstream project like this one.
+The second command fetches Tau Ceti's oleans from the cache service that Tau Ceti's lakefile
+declares; no further configuration is needed. Tau Ceti publishes these for its snapshot tags
+(`main-YYYY-MM-DD`) and toolchain tags (`vX`), so pin one of those. Lake looks at the pinned
+commit and up to 99 before it; if it finds none, `lake build` compiles the needed part of Tau Ceti
+from source.
+
+## Lean toolchain
+
+This project pins Tau Ceti at its toolchain tags (`vX`, currently `v4.37.0-rc2`) and uses Tau
+Ceti's Lean toolchain and Mathlib revision. It moves to each new Tau Ceti toolchain tag, release
+candidates included. The bumps are made by an AI agent; see
+[kim-em/toolchain-bumps](https://github.com/kim-em/toolchain-bumps).
 
 ## Files
 
