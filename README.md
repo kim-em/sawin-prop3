@@ -37,7 +37,7 @@ from source.
 
 ## Lean toolchain
 
-This project pins Tau Ceti at its toolchain tags (`vX`, currently `v4.37.0-rc2`) and uses Tau
+This project pins Tau Ceti at its toolchain tags (`vX`, currently `v4.37.0`) and uses Tau
 Ceti's Lean toolchain and Mathlib revision. It moves to each new Tau Ceti toolchain tag, release
 candidates included. The bumps are made by an AI agent; see
 [kim-em/toolchain-bumps](https://github.com/kim-em/toolchain-bumps).
