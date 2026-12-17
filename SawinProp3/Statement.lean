@@ -2,6 +2,7 @@ module
 
 public import Mathlib
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 public import SawinProp3.Ladder
 
@@ -100,32 +101,13 @@ noncomputable def Kinv : UA := ⟨k D q (-1), k_mem_integralForm (-1)⟩
 /-! ## Base change
 
 For an `A`-algebra `B` and a `B`-module `N`, the base change `k ⊗_A N` is a module over
-`k ⊗_A B`, with `(c ⊗ b) • (c' ⊗ n) = c c' ⊗ b n`. -/
+`k ⊗_A B`, with `(c ⊗ b) • (c' ⊗ n) = c c' ⊗ b n`. This is Tau Ceti's
+`TauCeti.CentralBaseChange.module`, which Tau Ceti does not make a global instance (for `N = B` it
+agrees with the multiplication of `k ⊗_A B` only propositionally). It is made a scoped instance of
+low priority here, as Tau Ceti's documentation recommends, so it is active throughout the
+namespace `SawinProp3`. -/
 
-section BaseChange
-
-variable (k : Type*) [CommRing k] [Algebra A k] {B : Type*} [Semiring B] [Algebra A B]
-  (N : Type*) [AddCommMonoid N] [Module A N] [Module B N] [IsScalarTower A B N]
-
-/-- The action of `k ⊗_A B` on `k ⊗_A N`: `c ⊗ b` acts by `c • (1 ⊗ (b • ·))`. -/
-noncomputable def baseChangeRep : k ⊗[A] B →ₐ[k] Module.End k (k ⊗[A] N) :=
-  Algebra.TensorProduct.lift (Algebra.ofId k _)
-    ((Module.End.baseChangeHom A k N).comp (Algebra.lsmul A A N))
-    (fun c _ => show Commute (Algebra.ofId k _ c) _ from Algebra.commute_algebraMap_left c _)
-
-/-- `k ⊗_A N` as a `k ⊗_A B`-module. -/
-noncomputable scoped instance baseChangeModule : Module (k ⊗[A] B) (k ⊗[A] N) :=
-  Module.compHom _ (baseChangeRep k N).toRingHom
-
-theorem baseChange_smul_def (x : k ⊗[A] B) (y : k ⊗[A] N) : x • y = baseChangeRep k N x y :=
-  rfl
-
-scoped instance : IsScalarTower k (k ⊗[A] B) (k ⊗[A] N) where
-  smul_assoc c x y := by
-    rw [baseChange_smul_def, baseChange_smul_def, map_smul]
-    rfl
-
-end BaseChange
+attribute [scoped instance low] TauCeti.CentralBaseChange.module
 
 /-! ## The specialised algebras
 

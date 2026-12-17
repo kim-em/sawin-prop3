@@ -118,7 +118,7 @@ The other proved statements:
 | `W^n_q̂ = W^n_A ⊗_A ℚ[q̂]` | `WeylK k n := k ⊗[A] WeylA n` |
 | `W`, the `A`-span of `v₀, v₁/[2], v₂` | `Wlat := Submodule.span A (Set.range u)`; as a `U_A`-module `Wmod h := integralFormSubmodule Wlat h` |
 | `ℚ[q̂]`, `q ↦ q̂` | any field `k` with `[Algebra A k]`, `q̂ = algebraMap A k (T 1)` |
-| `W ⊗_A ℚ[q̂]` | `k ⊗[A] Wmod h`, a `Uk k`-module (`baseChangeModule`) |
+| `W ⊗_A ℚ[q̂]` | `k ⊗[A] Wmod h`, a `Uk k`-module (Tau Ceti's `CentralBaseChange.module`) |
 | submodule, isomorphism, `V_i / V_{i-1}` | Mathlib's `Submodule R M`, `≃ₗ[R]`, `Vs i.succ ⧸ (Vs i.castSucc).comap (Vs i.succ).subtype` |
 | Weyl filtration | `HasWeylFiltration R M (WeylK k)`, for `R = Uk k` or `Ures k` |
 
@@ -146,9 +146,6 @@ The other proved statements:
   highest weight vector of weight `q^n` and that `v_j = F^(j) v₀`. The lattice `W^n_A` is
   Sawin's `U_A · v₀`; `WeylLatticeSpec` shows it is the `A`-span of the `v_j`, on which
   `E^(r) v_j = [n-j+r choose r] v_{j-r}` and `F^(r) v_j = [j+r choose r] v_{j+r}`.
-- **Base change of modules.** Mathlib has the algebra `k ⊗_A U_A`, but no module structure of
-  `k ⊗_A N` over it for a `U_A`-module `N`; `baseChangeModule` (a scoped instance) supplies it,
-  with `(c ⊗ x) • (c' ⊗ n) = c c' ⊗ x n`.
 - **Filtrations.** Sawin writes `⊂`; the formal definition allows `Vs i ≤ Vs (i+1)`, so it admits
   more filtrations and the non-existence result is (formally) stronger.
 - **Specialisation.** `ℚ[q̂]` is generalised to any field `k` with `q̂^2 = -1` and `2 ≠ 0`.
@@ -166,6 +163,10 @@ The other proved statements:
   (`.../ToralBinomial.lean`, `IntegralForm.lean`): the toral binomials, and their values on weight
   vectors (on a vector of `K_y`-weight `q^N`, `[K_y; c choose m]` acts by the signed Gaussian
   `[N + c choose m] ∈ A`).
+- `TauCeti.CentralBaseChange.module` (`TauCeti/RingTheory/TensorProduct/CentralBaseChange.lean`):
+  for a `U_A`-module `N`, the module structure of `k ⊗_A N` over `k ⊗_A U_A`, with
+  `(c ⊗ x) • (c' ⊗ n) = c c' ⊗ x n`. Tau Ceti does not make it a global instance;
+  `Statement.lean` makes it a scoped instance of low priority in the namespace `SawinProp3`.
 - `TauCeti.quantumDividedPower`, `TauCeti.quantumFactorial`, `TauCeti.quantumInteger`,
   `TauCeti.laurentQuantumInteger`, `TauCeti.laurentQuantumFactorial`,
   `TauCeti.laurentQuantumBinomial` and its factorial identity: the quantum integers, in the

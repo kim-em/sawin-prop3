@@ -23,21 +23,14 @@ section BaseChange
 variable {k : Type*} [CommRing k] [Algebra A k] {B : Type*} [Semiring B] [Algebra A B]
   {N : Type*} [AddCommMonoid N] [Module A N] [Module B N] [IsScalarTower A B N]
 
-theorem tmul_smul_tmul (a c : k) (x : B) (w : N) :
-    (a ⊗ₜ[A] x : k ⊗[A] B) • (c ⊗ₜ[A] w : k ⊗[A] N) = (a * c) ⊗ₜ (x • w) := by
-  rw [baseChange_smul_def, baseChangeRep, Algebra.TensorProduct.lift_tmul, mul_apply_eq_comp,
-    Algebra.ofId_apply, Module.algebraMap_end_apply, AlgHom.comp_apply]
-  change a • LinearMap.baseChange k (Algebra.lsmul A A N x) (c ⊗ₜ w) = _
-  rw [LinearMap.baseChange_tmul, Algebra.lsmul_coe, smul_tmul', smul_eq_mul]
-
 theorem one_tmul_smul_tmul (x : B) (c : k) (w : N) :
     ((1 : k) ⊗ₜ[A] x : k ⊗[A] B) • (c ⊗ₜ[A] w : k ⊗[A] N) = c ⊗ₜ (x • w) := by
-  rw [tmul_smul_tmul, one_mul]
+  rw [CentralBaseChange.tmul_smul_tmul, one_mul]
 
 theorem tmul_uk_smul (c : k) (x : B) (m : k ⊗[A] N) :
     (c ⊗ₜ[A] x : k ⊗[A] B) • m = c • (((1 : k) ⊗ₜ[A] x : k ⊗[A] B) • m) := by
   induction m using TensorProduct.inductionOn with
-  | tmul a w => rw [tmul_smul_tmul, one_tmul_smul_tmul, smul_tmul', smul_eq_mul]
+  | tmul a w => rw [CentralBaseChange.tmul_smul_tmul, one_tmul_smul_tmul, smul_tmul', smul_eq_mul]
   | add x y hx hy => simp only [smul_add, hx, hy]
 
 end BaseChange
