@@ -2,6 +2,7 @@ module
 
 public import Mathlib
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Presentation
 public import TauCeti.RingTheory.TensorProduct.CentralBaseChange
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 public import SawinProp3.Ladder
@@ -141,28 +142,33 @@ and `K_y v_j = q^{y(n-2j)} v_j`. -/
 Its `U_q(sl₂)`-module structure is the instance below. -/
 abbrev WeylQ (n : ℕ) : Type := Fin (n + 1) → Kf
 
-/-- The images of the generators of `U_q(sl₂)` in `End(W^n_q)`; the fields check the defining
-relations of Tau Ceti's presentation. -/
-noncomputable def weylTuple (n : ℕ) : GeneratorTuple D q (Module.End Kf (WeylQ n)) where
-  e _ := Matrix.toLin' ((UqSl2.ladderMatrixE n).map (algebraMap A Kf))
-  f _ := Matrix.toLin' ((UqSl2.ladderMatrixF n).map (algebraMap A Kf))
-  k y := Matrix.toLin' (Matrix.diagonal fun j : Fin (n + 1) =>
-    algebraMap A Kf (T (y * ((n : ℤ) - 2 * j))))
-  k_zero := Ladder.matK_zero n
-  k_mul_k y z := Ladder.matK_mul n y z
-  conjugate_e y _ := by
-    rw [show q ^ D.pairing (D.root ()) y = algebraMap A Kf (T (2 * y)) by simp [D]]
-    exact Ladder.conj_E n y
-  conjugate_f y _ := by
-    rw [show q ^ (-D.pairing (D.root ()) y) = algebraMap A Kf (T (-(2 * y))) by simp [D]]
-    exact Ladder.conj_F n y
-  commutator_self _ := by
-    rw [show D.symmetrizer () = 1 by simp [D],
-      show D.simpleTorus () = 1 by simp [D, CartanDatum.simpleTorus_def], pow_one]
-    exact Ladder.comm_EF n (isGenericQuantumParameter_laurentParameter Kf).sub_inv_ne_zero
-  commutator_ne h := (h (Subsingleton.elim _ _)).elim
-  serre_e h := (h (Subsingleton.elim _ _)).elim
-  serre_f h := (h (Subsingleton.elim _ _)).elim
+/-- The images of the generators of `U_q(sl₂)` in `End(W^n_q)`. The fields check the torus and
+mixed relations. Since `q` is generic, Tau Ceti's `GeneratorTuple.ofSerre` turns these, together
+with the quantum Serre relations (vacuous for `sl₂`), into the defining relations of `Uv`. -/
+noncomputable def weylTuple (n : ℕ) : GeneratorTuple D q (Module.End Kf (WeylQ n)) :=
+  GeneratorTuple.ofSerre
+    (fun _ => by
+      rw [show D.symmetrizer () = 1 by simp [D], pow_one]
+      exact isGenericQuantumParameter_laurentParameter Kf)
+    { e _ := Matrix.toLin' ((UqSl2.ladderMatrixE n).map (algebraMap A Kf))
+      f _ := Matrix.toLin' ((UqSl2.ladderMatrixF n).map (algebraMap A Kf))
+      k y := Matrix.toLin' (Matrix.diagonal fun j : Fin (n + 1) =>
+        algebraMap A Kf (T (y * ((n : ℤ) - 2 * j))))
+      k_zero := Ladder.matK_zero n
+      k_mul_k y z := Ladder.matK_mul n y z
+      conjugate_e y _ := by
+        rw [show q ^ D.pairing (D.root ()) y = algebraMap A Kf (T (2 * y)) by simp [D]]
+        exact Ladder.conj_E n y
+      conjugate_f y _ := by
+        rw [show q ^ (-D.pairing (D.root ()) y) = algebraMap A Kf (T (-(2 * y))) by simp [D]]
+        exact Ladder.conj_F n y
+      commutator_self _ := by
+        rw [show D.symmetrizer () = 1 by simp [D],
+          show D.simpleTorus () = 1 by simp [D, CartanDatum.simpleTorus_def], pow_one]
+        exact Ladder.comm_EF n (isGenericQuantumParameter_laurentParameter Kf).sub_inv_ne_zero
+      commutator_ne h := (h (Subsingleton.elim _ _)).elim }
+    (fun _ _ h => (h (Subsingleton.elim _ _)).elim)
+    (fun _ _ h => (h (Subsingleton.elim _ _)).elim)
 
 /-- The action `U_q(sl₂) → End(W^n_q)`, by the universal property. -/
 noncomputable def weylRep (n : ℕ) : Uv →ₐ[Kf] Module.End Kf (WeylQ n) := lift (weylTuple n)
