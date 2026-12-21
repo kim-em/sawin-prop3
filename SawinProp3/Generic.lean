@@ -85,12 +85,14 @@ theorem FM_three (r : ℕ) : FM (r + 3) = 0 := by
 theorem Ediv_smul (r : ℕ) (w : WeylQ 2) : (Ediv r : Uv) • w = Matrix.toLin' (EM r) w := by
   rw [Ediv_coe, weylQ_smul_def, weylRep_quantumDividedPower, weylRep, lift_e, EM,
     map_smul, Matrix.toLin'_apply', Matrix.mulVecLin_pow, qfact_eq_quantumFactorial]
+  simp only [weylTuple, GeneratorTuple.ofSerre_toGeneratorTuple]
   change ((quantumFactorial q r)⁻¹ • Matrix.toLin' ((UqSl2.ladderMatrixE 2).map _) ^ r) w = _
   rw [ladderE_two, Matrix.toLin'_apply']
 
 theorem Fdiv_smul (r : ℕ) (w : WeylQ 2) : (Fdiv r : Uv) • w = Matrix.toLin' (FM r) w := by
   rw [Fdiv_coe, weylQ_smul_def, weylRep_quantumDividedPower, weylRep, lift_f, FM,
     map_smul, Matrix.toLin'_apply', Matrix.mulVecLin_pow, qfact_eq_quantumFactorial]
+  simp only [weylTuple, GeneratorTuple.ofSerre_toGeneratorTuple]
   change ((quantumFactorial q r)⁻¹ • Matrix.toLin' ((UqSl2.ladderMatrixF 2).map _) ^ r) w = _
   rw [ladderF_two, Matrix.toLin'_apply']
 

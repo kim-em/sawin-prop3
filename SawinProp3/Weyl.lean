@@ -57,17 +57,18 @@ theorem v₀_eq (n : ℕ) : v₀ n = wv n 0 := by
 
 theorem e_smul_wv (n : ℕ) (j : ℤ) :
     e D q () • wv n j = algebraMap A Kf (laurentQuantumInteger (n - j + 1)) • wv n (j - 1) := by
-  rw [weylQ_smul_def, weylRep, lift_e]
+  rw [weylQ_smul_def, weylRep, lift_e, weylTuple, GeneratorTuple.ofSerre_toGeneratorTuple]
   exact Ladder.toLin'_E n j
 
 theorem f_smul_wv (n : ℕ) (j : ℤ) :
     f D q () • wv n j = algebraMap A Kf (laurentQuantumInteger (j + 1)) • wv n (j + 1) := by
-  rw [weylQ_smul_def, weylRep, lift_f]
+  rw [weylQ_smul_def, weylRep, lift_f, weylTuple, GeneratorTuple.ofSerre_toGeneratorTuple]
   exact Ladder.toLin'_F n j
 
 theorem k_smul_wv (n : ℕ) (y j : ℤ) :
     k D q y • wv n j = q ^ (y * ((n : ℤ) - 2 * j)) • wv n j := by
-  rw [weylQ_smul_def, weylRep, lift_k, ← algebraMap_T_Kf]
+  rw [weylQ_smul_def, weylRep, lift_k, weylTuple, GeneratorTuple.ofSerre_toGeneratorTuple,
+    ← algebraMap_T_Kf]
   exact Ladder.toLin'_K n y j
 
 theorem e_pow_smul_wv (n r : ℕ) (j : ℤ) :
